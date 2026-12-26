@@ -1,0 +1,60 @@
+@startuml 02-package-boundaries
+title gfw package boundaries
+
+skinparam shadowing false
+skinparam monochrome true
+skinparam packageStyle rectangle
+
+package "cmd/gfw" as cmd {
+  [CLI]
+}
+
+package "internal" {
+  [syntax]
+  [sema]
+  [ir]
+  [check]
+  [explain]
+  [diag]
+  [learn]
+  package "backend" {
+    [linux]
+    [mikrotik]
+  }
+}
+
+[CLI] --> [syntax]
+[CLI] --> [sema]
+[CLI] --> [check]
+[CLI] --> [explain]
+[CLI] --> [linux]
+[CLI] --> [mikrotik]
+[CLI] --> [learn]
+[CLI] --> [diag]
+
+[syntax] --> [diag]
+[sema] --> [syntax]
+[sema] --> [ir]
+[sema] --> [diag]
+[check] --> [ir]
+[check] --> [diag]
+[explain] --> [ir]
+[explain] --> [diag]
+[linux] --> [ir]
+[linux] --> [diag]
+[mikrotik] --> [ir]
+[mikrotik] --> [diag]
+
+note right of [syntax]
+  Must not import backend
+end note
+
+note right of [linux]
+  Must not import syntax
+end note
+
+note bottom of [check]
+  Must not import backend
+end note
+
+@enduml

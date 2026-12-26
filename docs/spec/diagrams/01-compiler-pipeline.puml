@@ -1,0 +1,52 @@
+@startuml 01-compiler-pipeline
+title gfw compiler pipeline
+
+skinparam shadowing false
+skinparam monochrome true
+
+start
+:Read .gfw policy;
+:Resolve @include files;
+:Lex;
+if (lex error?) then (yes)
+  :Exit 2 diagnostics;
+  stop
+endif
+:Parse to AST;
+if (parse error?) then (yes)
+  :Exit 2 diagnostics;
+  stop
+endif
+:Resolve names, families, CIDR, ports;
+:Build target-independent IR;
+if (semantic error?) then (yes)
+  :Exit 3 diagnostics;
+  stop
+endif
+:Check shadow, overlap, NAT conflict, lockout;
+if (check error or strict warning?) then (yes)
+  :Exit 3 diagnostics;
+  stop
+endif
+if (command?) then (check)
+  :Report ok;
+  stop
+elseif (explain) then
+  :Trace packet on IR;
+  :Print verdict;
+  stop
+else (compile)
+  if (target?) then (linux)
+    :Lower nft + ip + sysctl;
+  else (routeros)
+    :Lower .rsc;
+  endif
+  if (lowering error?) then (yes)
+    :Exit 4;
+    stop
+  endif
+  :Write artifacts;
+  stop
+endif
+
+@enduml
