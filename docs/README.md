@@ -16,6 +16,14 @@ next stacked branch (see [`agents/HANDOFF.md`](../agents/HANDOFF.md)).
 - **[spec/](spec/)** — *how*. Numbered specs that cite R-IDs and ADRs.
 - **[spec/diagrams/](spec/diagrams/)** — PlantUML sources. Never commit
   rendered images. Verify with `plantuml -checkonly docs/spec/diagrams/*.puml`.
+- **[proposals/](proposals/)** — discussion drafts pending Larry's
+  decision. v2 stays frozen until a follow-up ADR is approved.
+
+## Proposals
+
+| # | Document | One-liner |
+|---|----------|-----------|
+| 0001 | [proposals/0001-language-ergonomics-v2.1-v3.md](proposals/0001-language-ergonomics-v2.1-v3.md) | KISS language ergonomics: additive v2.1 vs breaking v3; operator evaluation |
 
 ## Reading order
 
@@ -52,4 +60,5 @@ plantuml -tsvg docs/spec/diagrams/*.puml   # local preview only; do not commit S
 - Requirement IDs are permanent; never renumber — deprecate instead (R-OV-06).
 - Specs cite the R-IDs and ADRs they implement.
 - ADRs are immutable once accepted; supersede with a new number.
+- Proposals are drafts for discussion; v2 specs and goldens stay frozen.
 - 2020 fixtures: `test/samp/*.gfw`. Mignis: `secgroup/Mignis`, CSF 2014.
