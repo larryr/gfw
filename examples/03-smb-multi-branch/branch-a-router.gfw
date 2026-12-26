@@ -1,0 +1,46 @@
+# Branch A: local WAN, branch LAN, transit to HQ. Corp apps go to HQ;
+# branch-to-branch is isolated at HQ and denied here as well.
+@include "common/mgmt.gfw"
+@include "common/services.gfw"
+
+interfaces {
+    wan     eth0 198.51.100.2/24 2001:db8:2::2/64
+    lan     eth1 10.20.0.1/24    2001:db8:20::1/64
+    transit eth2 10.255.0.2/24   2001:db8:255::2/64
+    mgmt    eth3 192.0.2.1/24
+}
+
+routes {
+    default  via 198.51.100.1 dev wan
+    default6 via 2001:db8:2::1 dev wan
+    10.10.0.0/24 via 10.255.0.1 dev transit
+    10.10.10.0/24 via 10.255.0.1 dev transit
+    10.30.0.0/24 via 10.255.0.1 dev transit
+    2001:db8:10::/64 via 2001:db8:255::1 dev transit
+    2001:db8:10:10::/64 via 2001:db8:255::1 dev transit
+    2001:db8:30::/64 via 2001:db8:255::1 dev transit
+}
+
+firewall {
+    branch_a [.] > wan
+
+    lan     > wan
+    lan     > hq_corp:443 tcp
+    lan     > hq_corp6:443 tcp
+    lan     > hq_files:445 tcp
+    lan     > hq_corp:22 tcp
+    branch_a6 > wan
+    lan     / branch_b
+    lan     / hq_dmz
+    transit > lan
+
+    hq_dmz / hq_corp
+    branch_b / hq_corp
+
+    mgmt > local:22 tcp
+}
+
+defaults {
+    ipv4 drop
+    ipv6 drop
+}

@@ -106,6 +106,12 @@ func detectFormat(path string) string {
 
 // PrepareLinuxDisk copies/overlays the pinned cloud image.
 func PrepareLinuxDisk(root, work string) (disk, seed string, key SSHTarget, err error) {
+	return PrepareLinuxNode(root, work, "linux", "gfw-linux", "gfw-linux-lab", SSHPortFwd, nil)
+}
+
+// PrepareLinuxNode overlays Linux with a unique name, SSH port, and NIC map.
+// nics nil uses the Branch 4 three-lab-NIC + SLIRP layout.
+func PrepareLinuxNode(root, work, name, hostname, instanceID string, sshPort int, nics []CloudNIC) (disk, seed string, key SSHTarget, err error) {
 	_, imgPath, err := EnsureNamed(root, "linux")
 	if err != nil {
 		return "", "", SSHTarget{}, err
@@ -113,7 +119,7 @@ func PrepareLinuxDisk(root, work string) (disk, seed string, key SSHTarget, err 
 	if err := os.MkdirAll(work, 0755); err != nil {
 		return "", "", SSHTarget{}, err
 	}
-	overlay := OverlayPath(work, "linux")
+	overlay := OverlayPath(work, name)
 	if err := MakeOverlay(imgPath, overlay); err != nil {
 		return "", "", SSHTarget{}, err
 	}
@@ -126,19 +132,31 @@ func PrepareLinuxDisk(root, work string) (disk, seed string, key SSHTarget, err 
 		return "", "", SSHTarget{}, err
 	}
 	seedDir := filepath.Join(work, "seed")
-	if err := WriteCloudInit(seedDir, LinuxCloudInit(string(pubKey))); err != nil {
+	init := LinuxCloudInit(string(pubKey))
+	if nics != nil {
+		init = LinuxCloudInitNode(hostname, instanceID, string(pubKey), nics)
+	}
+	if err := WriteCloudInit(seedDir, init); err != nil {
 		return "", "", SSHTarget{}, err
 	}
 	seed = filepath.Join(work, "seed.iso")
 	if err := BuildSeedISO(seedDir, seed); err != nil {
 		return "", "", SSHTarget{}, err
 	}
-	key = SSHTarget{User: SSHUserLinux, Host: "127.0.0.1", Port: SSHPortFwd, Key: priv}
+	if sshPort == 0 {
+		sshPort = SSHPortFwd
+	}
+	key = SSHTarget{User: SSHUserLinux, Host: "127.0.0.1", Port: sshPort, Key: priv}
 	return overlay, seed, key, nil
 }
 
 // PrepareCHRDisk overlays the pinned CHR raw image.
 func PrepareCHRDisk(root, work string) (string, error) {
+	return PrepareCHRNode(root, work, "chr")
+}
+
+// PrepareCHRNode overlays CHR with a unique disk name.
+func PrepareCHRNode(root, work, name string) (string, error) {
 	_, imgPath, err := EnsureNamed(root, "chr")
 	if err != nil {
 		return "", err
@@ -146,7 +164,7 @@ func PrepareCHRDisk(root, work string) (string, error) {
 	if err := os.MkdirAll(work, 0755); err != nil {
 		return "", err
 	}
-	overlay := OverlayPath(work, "chr")
+	overlay := OverlayPath(work, name)
 	if err := MakeOverlay(imgPath, overlay); err != nil {
 		return "", err
 	}
@@ -155,6 +173,55 @@ func PrepareCHRDisk(root, work string) (string, error) {
 
 // ApplyLinuxSSH copies artifacts and runs the apply wrapper over SSH.
 func ApplyLinuxSSH(t SSHTarget, artDir string) error {
+	if err := copyLinuxArtifacts(t, artDir); err != nil {
+		return err
+	}
+	out, err := SSH(t, "sudo sh /tmp/gfw/gfw.apply.sh")
+	if err != nil {
+		return fmt.Errorf("linux apply: %w\n%s", err, out)
+	}
+	return nil
+}
+
+// ApplyLinuxSSHMgmt copies and applies L3 over bootstrap SSH, then loads nft
+// over the management path. Needed when the policy does not allow bootstrap
+// SSH after default-drop input (SLIRP / user netdev).
+func ApplyLinuxSSHMgmt(bootstrap, mgmt SSHTarget, artDir string) error {
+	if err := copyLinuxArtifacts(bootstrap, artDir); err != nil {
+		return err
+	}
+	l3 := filepath.Join(artDir, "gfw.l3.sh")
+	body := `#!/bin/sh
+set -eu
+sysctl -p /tmp/gfw/gfw.sysctl
+grep -v '^[[:space:]]*-6[[:space:]]' /tmp/gfw/gfw.ip > /tmp/gfw/gfw.ip.batch4
+ip -batch /tmp/gfw/gfw.ip.batch4
+sed -n 's/^[[:space:]]*-6[[:space:]]\{1,\}//p' /tmp/gfw/gfw.ip > /tmp/gfw/gfw.ip.batch6
+if [ -s /tmp/gfw/gfw.ip.batch6 ]; then
+  ip -6 -batch /tmp/gfw/gfw.ip.batch6
+fi
+`
+	if err := os.WriteFile(l3, []byte(body), 0755); err != nil {
+		return err
+	}
+	if err := SCPTo(bootstrap, l3, "/tmp/gfw/gfw.l3.sh"); err != nil {
+		return err
+	}
+	out, err := SSH(bootstrap, "sudo sh /tmp/gfw/gfw.l3.sh")
+	if err != nil {
+		return fmt.Errorf("linux l3 apply: %w\n%s", err, out)
+	}
+	if err := WaitSSH(mgmt, 30*time.Second); err != nil {
+		return fmt.Errorf("mgmt SSH after L3 apply: %w", err)
+	}
+	out, err = SSH(mgmt, "sudo nft -f /tmp/gfw/gfw.nft")
+	if err != nil {
+		return fmt.Errorf("linux nft apply: %w\n%s", err, out)
+	}
+	return nil
+}
+
+func copyLinuxArtifacts(t SSHTarget, artDir string) error {
 	if _, err := SSH(t, "mkdir -p /tmp/gfw"); err != nil {
 		return err
 	}
@@ -166,10 +233,6 @@ func ApplyLinuxSSH(t SSHTarget, artDir string) error {
 		if err := SCPTo(t, local, "/tmp/gfw/"+name); err != nil {
 			return err
 		}
-	}
-	out, err := SSH(t, "sudo sh /tmp/gfw/gfw.apply.sh")
-	if err != nil {
-		return fmt.Errorf("linux apply: %w\n%s", err, out)
 	}
 	return nil
 }

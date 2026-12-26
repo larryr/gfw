@@ -4,14 +4,16 @@ Policy compiler for a combined **router + firewall**, dual-stack
 (**IPv4 and IPv6**). Source language: Mignis-derived `.gfw` (v2).
 Targets: Linux `nftables` + `iproute2`, and MikroTik RouterOS v7.
 
-Status: **Branch 4 — QEMU / netns packet labs**. `gfw check`, `explain`,
-`learn`, `compile`, and Linux `apply` are implemented. VM harness:
+Status: **Branch 5 — example policies and multi-VM labs**. `gfw check`, `explain`,
+`learn`, `compile`, and Linux `apply` are implemented. Progressive policies:
+[`examples/`](examples/README.md). VM harness:
 [`test/vm/README.md`](test/vm/README.md). Design docs: [`docs/`](docs/README.md).
 
 ```
 go build -o gfw ./cmd/gfw
 ./gfw learn
 ./gfw check testdata/v2/dualstack.gfw
+./gfw check --strict examples/01-home-lab/home-router.gfw
 ./gfw explain testdata/v2/minimal.gfw --src 10.0.0.20 --dst 1.1.1.1 --proto tcp --dport 443 --iif lan
 ```
 

@@ -67,13 +67,19 @@ func Eval(p *Policy, pkt Packet) Trace {
 
 	work := pkt
 	if rule, hit := findDNAT(p, pkt); hit {
-		tr.DNAT = natHit(rule.DNAT)
-		if rule.DNAT != nil && rule.DNAT.Addr.IsValid() {
-			work.Dst = rule.DNAT.Addr
+		// DNAT.Addr/Port are the original public match. Translate to the
+		// internal destination host and port (CSF 2014 / spec 03).
+		target := dnatTarget(rule)
+		port := work.DPort
+		if !rule.DstPorts.Any && len(rule.DstPorts.Ranges) == 1 && rule.DstPorts.Ranges[0].Lo == rule.DstPorts.Ranges[0].Hi {
+			port = int(rule.DstPorts.Ranges[0].Lo)
 		}
-		if rule.DNAT != nil && rule.DNAT.Port != 0 {
-			work.DPort = rule.DNAT.Port
+		tr.DNAT = &NATHit{Port: port}
+		if target.IsValid() {
+			tr.DNAT.Addr = target.String()
+			work.Dst = target
 		}
+		work.DPort = port
 		tr.Steps = append(tr.Steps, Step{Phase: "dnat", Detail: fmt.Sprintf("rule %s -> %s", rule.ID, work.Dst)})
 	} else {
 		tr.Steps = append(tr.Steps, Step{Phase: "dnat", Detail: "no DNAT"})
@@ -162,6 +168,16 @@ func Eval(p *Policy, pkt Packet) Trace {
 func packetDetail(pkt Packet) string {
 	return fmt.Sprintf("%s %s %s:%d -> %s:%d iif=%s oif=%s ct=%s",
 		pkt.Family, pkt.Proto, pkt.Src, pkt.SPort, pkt.Dst, pkt.DPort, pkt.IIF, pkt.OIF, pkt.CTState)
+}
+
+func dnatTarget(r Rule) netip.Addr {
+	if len(r.Dst.Set.Hosts) > 0 {
+		return r.Dst.Set.Hosts[0]
+	}
+	if len(r.Dst.Set.Prefixes) > 0 {
+		return r.Dst.Set.Prefixes[0].Addr()
+	}
+	return netip.Addr{}
 }
 
 func findDNAT(p *Policy, pkt Packet) (Rule, bool) {

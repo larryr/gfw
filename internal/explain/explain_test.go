@@ -100,6 +100,15 @@ firewall {
 	if tr.DNAT == nil {
 		t.Fatalf("expected DNAT, steps=%v", tr.Steps)
 	}
+	if tr.DNAT.Addr != "10.0.10.20" {
+		t.Fatalf("DNAT target %s, want 10.0.10.20", tr.DNAT.Addr)
+	}
+	if tr.Verdict != "accept" {
+		t.Fatalf("post-DNAT verdict %s path %s steps=%v", tr.Verdict, tr.Path, tr.Steps)
+	}
+	if tr.Path != "forward" {
+		t.Fatalf("post-DNAT path %s, want forward", tr.Path)
+	}
 }
 
 func FuzzExplain(f *testing.F) {

@@ -15,10 +15,28 @@ type CloudInitFiles struct {
 	NetworkConfig string
 }
 
+// CloudNIC is one MAC-pinned guest interface for cloud-init.
+type CloudNIC struct {
+	Key    string
+	MAC    string
+	IfName string
+	DHCP   bool
+}
+
 // LinuxCloudInit renders cloud-init for MAC-pinned eth0/eth1/eth2 names.
 func LinuxCloudInit(sshPubKey string) CloudInitFiles {
+	return LinuxCloudInitNode("gfw-linux", "gfw-linux-lab", sshPubKey, []CloudNIC{
+		{Key: "wan", MAC: MACWAN, IfName: LinuxWAN},
+		{Key: "lan", MAC: MACLAN, IfName: LinuxLAN},
+		{Key: "mgmt", MAC: MACMgmt, IfName: LinuxMGMT},
+		{Key: "inet", MAC: MACInet, IfName: LinuxInet, DHCP: true},
+	})
+}
+
+// LinuxCloudInitNode renders cloud-init for an arbitrary NIC list.
+func LinuxCloudInitNode(hostname, instanceID, sshPubKey string, nics []CloudNIC) CloudInitFiles {
 	user := fmt.Sprintf(`#cloud-config
-hostname: gfw-linux
+hostname: %s
 manage_etc_hosts: true
 ssh_pwauth: false
 disable_root: false
@@ -34,44 +52,21 @@ users:
 runcmd:
   - [ sh, -c, "sysctl -w net.ipv4.ip_forward=1 net.ipv6.conf.all.forwarding=1 || true" ]
   - [ sh, -c, "command -v nft && command -v ip" ]
-`, SSHUserLinux, strings.TrimSpace(sshPubKey))
+`, hostname, SSHUserLinux, strings.TrimSpace(sshPubKey))
 
-	meta := `instance-id: gfw-linux-lab
-local-hostname: gfw-linux
-`
+	meta := fmt.Sprintf("instance-id: %s\nlocal-hostname: %s\n", instanceID, hostname)
 
-	net := fmt.Sprintf(`version: 2
-ethernets:
-  wan:
-    match:
-      macaddress: "%s"
-    set-name: %s
-    dhcp4: false
-    dhcp6: false
-    accept-ra: false
-  lan:
-    match:
-      macaddress: "%s"
-    set-name: %s
-    dhcp4: false
-    dhcp6: false
-    accept-ra: false
-  mgmt:
-    match:
-      macaddress: "%s"
-    set-name: %s
-    dhcp4: false
-    dhcp6: false
-    accept-ra: false
-  inet:
-    match:
-      macaddress: "%s"
-    set-name: %s
-    dhcp4: true
-    dhcp6: false
-`, MACWAN, LinuxWAN, MACLAN, LinuxLAN, MACMgmt, LinuxMGMT, MACInet, LinuxInet)
-
-	return CloudInitFiles{UserData: user, MetaData: meta, NetworkConfig: net}
+	var b strings.Builder
+	b.WriteString("version: 2\nethernets:\n")
+	for _, n := range nics {
+		dhcp4 := "false"
+		if n.DHCP {
+			dhcp4 = "true"
+		}
+		fmt.Fprintf(&b, "  %s:\n    match:\n      macaddress: %q\n    set-name: %s\n    dhcp4: %s\n    dhcp6: false\n    accept-ra: false\n",
+			n.Key, n.MAC, n.IfName, dhcp4)
+	}
+	return CloudInitFiles{UserData: user, MetaData: meta, NetworkConfig: b.String()}
 }
 
 // WriteCloudInit writes the three seed files into dir.

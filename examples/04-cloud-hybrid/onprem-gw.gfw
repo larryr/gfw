@@ -1,0 +1,42 @@
+# On-premises gateway: LAN, site-to-site transit to the cloud VPC, management.
+@include "common/mgmt.gfw"
+@include "common/defs.gfw"
+
+interfaces {
+    lan     eth0 10.40.0.1/24    2001:db8:40::1/64
+    transit eth1 10.255.1.1/24   2001:db8:255:1::1/64
+    wan     eth2 198.51.100.2/24 2001:db8:2::2/64
+    mgmt    eth3 192.0.2.1/24
+}
+
+routes {
+    default  via 198.51.100.1 dev wan
+    default6 via 2001:db8:2::1 dev wan
+    10.50.10.0/24 via 10.255.1.2 dev transit
+    10.50.20.0/24 via 10.255.1.2 dev transit
+    2001:db8:50:10::/64 via 2001:db8:255:1::2 dev transit
+    2001:db8:50:20::/64 via 2001:db8:255:1::2 dev transit
+}
+
+firewall {
+    onprem_lan [.] > wan
+
+    lan     > wan
+    lan     > cloud_app:443 tcp
+    lan     > cloud_app6:443 tcp
+    onprem6 > wan
+    lan     / cloud_db
+    lan     > bastion:22 tcp
+    transit > lan
+
+    cloud_db / onprem_lan
+    db_host / wan
+    app_host > wan
+
+    mgmt > local:22 tcp
+}
+
+defaults {
+    ipv4 drop
+    ipv6 drop
+}
