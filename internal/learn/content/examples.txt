@@ -1,7 +1,8 @@
 Complete example policies are embedded in the binary.
 Each file below is accepted by gfw check (warnings allowed).
 
-  dualstack.gfw   dual-stack router + firewall, VLAN, routes, NAT, lockout
+  dualstack.gfw   dual-stack router + firewall, VLAN, routes, IPv4 NAT, lockout
+                  (IPv6 NAT is E-TGT-UNSUP; masquerade is IPv4-only)
   nat.gfw         masquerade and DNAT
   minimal.gfw     smallest useful policy
 

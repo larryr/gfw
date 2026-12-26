@@ -1,0 +1,51 @@
+options {
+    established yes
+    forwarding  yes
+    logging     yes
+    mgmt  192.0.2.0/24 -> local:22 tcp
+}
+
+interfaces {
+    wan   eth0         203.0.113.2/24  2001:db8:1::2/64
+    lan   eth1 vlan 10 10.0.10.1/24    2001:db8:10::1/64
+    mgmt  eth2         192.0.2.1/24
+}
+
+aliases {
+    mypc   10.0.10.20
+    mypc6  2001:db8:10::20
+    servers (mypc, 10.0.10.30-10.0.10.40)
+}
+
+routes {
+    default  via 203.0.113.1 dev wan
+    default6 via 2001:db8:1::1 dev wan
+    10.9.0.0/16 via 10.0.10.254 metric 10
+}
+
+firewall {
+    10.0.10.0/24 [.] > wan
+    lan     > wan
+    mypc6   > wan
+    *       > local:22 tcp
+    *       > [wan:443] mypc:443 tcp
+    lan     > wan:80-90 udp
+    lan     > wan:(80, 443, 8000-8010) tcp
+    *       / 10.0.10.66
+    {
+        lan > wan:22 tcp
+        lan > wan:25 tcp
+    }
+}
+
+defaults {
+    * / *
+}
+
+native linux {
+    add rule inet gfw_filter input tcp dport 1792 accept
+}
+
+native routeros {
+    /ip firewall filter add chain=input protocol=tcp dst-port=1792 action=accept comment="gfw:native"
+}

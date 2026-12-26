@@ -1,0 +1,17 @@
+options {
+    established yes
+    mgmt 10.0.0.0/24 -> local:22 tcp
+}
+
+interfaces {
+    lan eth0 10.0.0.1/24
+    dummy eth2 none ignore
+}
+
+firewall {
+    * > local:22 tcp
+}
+
+defaults {
+    * // *
+}

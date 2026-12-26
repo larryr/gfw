@@ -1,0 +1,56 @@
+# gfw 0.3.0-dev target=linux sha256=9f0abeb3d763fd9d
+# Atomic replace of gfw-owned tables. Apply with: nft -f gfw.nft
+# Minimum nft: 0.9+ (destroy table). Filter uses inet for dual-stack.
+destroy table inet gfw_filter
+destroy table ip gfw_nat
+destroy table ip6 gfw_nat
+
+table inet gfw_filter {
+	set a6_mypc6 {
+		type ipv6_addr
+		flags interval
+		elements = { 2001:db8:10::20 }
+	}
+	chain input {
+		type filter hook input priority 0; policy drop;
+		ct state invalid drop
+		iifname "lo" accept
+		# r3 ipv6.gfw:24 drop >
+		meta l4proto ipv6-icmp drop
+		# r2 ipv6.gfw:23 allow >
+		fib daddr type local tcp dport 22 accept
+		ct state established,related accept
+		meta nfproto ipv4 drop # default input drop
+		meta nfproto ipv6 drop # default input drop
+	}
+	chain output {
+		type filter hook output priority 0; policy drop;
+		ct state invalid drop
+		oifname "lo" accept
+		# r3 ipv6.gfw:24 drop >
+		meta l4proto ipv6-icmp drop
+		ct state established,related accept
+		meta nfproto ipv4 drop # default output drop
+		meta nfproto ipv6 drop # default output drop
+	}
+	chain forward {
+		type filter hook forward priority 0; policy drop;
+		ct state invalid drop
+		# r3 ipv6.gfw:24 drop >
+		meta l4proto ipv6-icmp drop
+		# r1 ipv6.gfw:22 allow >
+		meta nfproto ipv6 oifname "eth0" ip6 saddr 2001:db8:10::20 accept
+		ct state established,related accept
+		meta nfproto ipv4 drop # default forward drop
+		meta nfproto ipv6 drop # default forward drop
+	}
+}
+
+table ip gfw_nat {
+	chain prerouting {
+		type nat hook prerouting priority -100; policy accept;
+	}
+	chain postrouting {
+		type nat hook postrouting priority 100; policy accept;
+	}
+}

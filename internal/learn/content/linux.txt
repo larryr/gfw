@@ -1,12 +1,18 @@
 Linux target (nftables + iproute2)
 
-Owned tables: inet gfw_filter, ip gfw_nat, ip6 gfw_nat (when IPv6 NAT is enabled).
+Owned tables: inet gfw_filter, ip gfw_nat. ip6 gfw_nat is destroyed on apply;
+IPv6 NAT/NPTv6/masquerade is E-TGT-UNSUP until the feature matrix is proven.
 Apply unit: nft -f gfw.nft (atomic destroy/recreate of gfw_* tables).
-L3: ip -batch gfw.ip for links, VLAN, addresses, routes.
+L3: ip -batch gfw.ip for links, VLAN (device.vid), addresses, routes.
 Forwarding: gfw.sysctl with net.ipv4.ip_forward and net.ipv6.conf.all.forwarding.
+Wrappers: gfw.apply.sh and gfw.rollback.sh (nft restore is stronger than ip).
 
 Filter chains: input, output, forward. Deny rules emit before allow rules
-so first-match engines implement Mignis deny-priority.
+so first-match engines implement Mignis deny-priority. Established/related
+is accepted after deny/allow when options.established is yes.
+Interface matches use iifname/oifname of the device (VLAN: eth1.10).
+Every generated rule carries a comment with rule id and source file:line.
 
-Branch 2 does not emit these files yet; gfw compile --emit=ir shows the IR
-that Branch 3 will lower.
+Compile: gfw compile --target linux --out DIR policy.gfw
+Syntax-check: nft -c -f DIR/gfw.nft
+qos/tc is reserved (W-SEM-QOS / later).

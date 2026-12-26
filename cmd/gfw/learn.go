@@ -10,7 +10,7 @@ import (
 	"larryr/gfw/internal/learn"
 )
 
-const version = "0.2.0-dev"
+const version = "0.3.0-dev"
 
 func cmdLearn(args []string) int {
 	fs := flag.NewFlagSet("learn", flag.ContinueOnError)

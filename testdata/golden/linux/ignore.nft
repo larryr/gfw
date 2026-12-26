@@ -1,0 +1,47 @@
+# gfw 0.3.0-dev target=linux sha256=12e067dbcf2c137a
+# Atomic replace of gfw-owned tables. Apply with: nft -f gfw.nft
+# Minimum nft: 0.9+ (destroy table). Filter uses inet for dual-stack.
+destroy table inet gfw_filter
+destroy table ip gfw_nat
+destroy table ip6 gfw_nat
+
+table inet gfw_filter {
+	chain input {
+		type filter hook input priority 0; policy drop;
+		ct state invalid drop
+		iifname "lo" accept
+		iifname "eth2" accept # ignore dummy
+		# r1 ignore.gfw:12 allow >
+		fib daddr type local tcp dport 22 accept
+		ct state established,related accept
+		meta nfproto ipv4 reject # default input reject
+		meta nfproto ipv6 reject # default input reject
+	}
+	chain output {
+		type filter hook output priority 0; policy drop;
+		ct state invalid drop
+		oifname "lo" accept
+		oifname "eth2" accept # ignore dummy
+		ct state established,related accept
+		meta nfproto ipv4 reject # default output reject
+		meta nfproto ipv6 reject # default output reject
+	}
+	chain forward {
+		type filter hook forward priority 0; policy drop;
+		ct state invalid drop
+		iifname "eth2" accept # ignore dummy
+		oifname "eth2" accept # ignore dummy
+		ct state established,related accept
+		meta nfproto ipv4 reject # default forward reject
+		meta nfproto ipv6 reject # default forward reject
+	}
+}
+
+table ip gfw_nat {
+	chain prerouting {
+		type nat hook prerouting priority -100; policy accept;
+	}
+	chain postrouting {
+		type nat hook postrouting priority 100; policy accept;
+	}
+}

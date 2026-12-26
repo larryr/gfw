@@ -5,9 +5,17 @@ Layout: /interface vlan, /ip address, /ipv6 address, address-lists,
 NAT, filter, routes. IPv6 uses /ipv6 firewall filter and address-list.
 
 Idempotence: remove items whose comment starts with gfw:, then add
-new items with comment=gfw:<id>.
+new items with comment=gfw:<id>. Source rules are attributed as
+file:line comments above each generated statement.
+
+VLAN interfaces are created under the policy name (lan), parent device
+from the interfaces section.
+
+IPv6 NAT/NPTv6/masquerade is E-TGT-UNSUP (feature matrix: no until CHR proof).
 
 Import: /import file=gfw.rsc
+/import is not fully atomic; export before import for rollback.
 The compiler does not call the RouterOS API.
 
-Branch 2 does not emit .rsc yet; inspect IR with gfw compile --emit=ir.
+Compile: gfw compile --target routeros policy.gfw
+         gfw compile --target mikrotik policy.gfw

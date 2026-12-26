@@ -1,0 +1,4 @@
+# gfw 0.3.0-dev target=linux sha256=acf815ca9ecc200d
+# sysctl -p gfw.sysctl
+net.ipv4.ip_forward=1
+net.ipv6.conf.all.forwarding=1

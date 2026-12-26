@@ -82,11 +82,52 @@ func TestCompileIR(t *testing.T) {
 	}
 }
 
-func TestCompileTargetStub(t *testing.T) {
+func TestCompileTargetLinux(t *testing.T) {
 	root := repoRoot(t)
 	code := run([]string{"compile", "--target", "linux", filepath.Join(root, "testdata/v2/minimal.gfw")})
+	if code != 0 {
+		t.Fatalf("want exit 0, got %d", code)
+	}
+}
+
+func TestCompileTargetMikroTik(t *testing.T) {
+	root := repoRoot(t)
+	bin := build(t)
+	cmd := exec.Command(bin, "compile", "--target", "mikrotik", filepath.Join(root, "testdata/v2/minimal.gfw"))
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("mikrotik compile: %v", err)
+	}
+	if !bytes.Contains(out, []byte("/ip firewall filter")) {
+		t.Fatalf("expected rsc filter, got %s", out)
+	}
+	if !bytes.Contains(out, []byte(`comment="gfw:`)) {
+		t.Fatalf("expected gfw tags")
+	}
+}
+
+func TestCompileJSONManifest(t *testing.T) {
+	root := repoRoot(t)
+	bin := build(t)
+	cmd := exec.Command(bin, "compile", "--json", "--target", "linux", filepath.Join(root, "testdata/v2/minimal.gfw"))
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	var obj map[string]any
+	if err := json.Unmarshal(out, &obj); err != nil {
+		t.Fatal(err)
+	}
+	if obj["schema"] != "gfw.compile.v1" || obj["ok"] != true {
+		t.Fatalf("%v", obj)
+	}
+}
+
+func TestCompileIPv6NATUnsupported(t *testing.T) {
+	root := repoRoot(t)
+	code := run([]string{"compile", "--target", "linux", filepath.Join(root, "testdata/v2/dualstack.gfw")})
 	if code != 4 {
-		t.Fatalf("want exit 4, got %d", code)
+		t.Fatalf("dualstack IPv6 masq should exit 4, got %d", code)
 	}
 }
 

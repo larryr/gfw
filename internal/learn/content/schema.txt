@@ -6,6 +6,7 @@ gfw.check.v1
 
 gfw.compile.v1
   schema, ok, syntax, target, emit, artifacts[], errors[], warnings[]
+  artifact: name, sha256, bytes
 
 gfw.explain.v1
   schema, verdict, matched_deny, matched_allow, dnat, snat, route, path, steps
