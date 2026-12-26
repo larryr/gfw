@@ -51,7 +51,7 @@ image and apply method change.
 2. Wait for SSH on mgmt.
 3. Ensure `nft` and `ip` exist (fail if missing).
 4. Copy `gfw.nft`, `gfw.ip`, `gfw.sysctl`.
-5. Apply sysctl, `ip -batch`, `nft -f`.
+5. Apply sysctl, `ip -batch` (IPv6 lines via `ip -6 -batch`), `nft -f`.
 6. Run packet cases from peers (`ping`, `nc`, or a tiny static probe).
 7. Collect `nft list ruleset`, `ip addr`, `ip route`.
 
@@ -107,10 +107,14 @@ artifacts/<target>/<case>/
 
 ## 8. Timeouts and skip
 
-- KVM boot budget: document in harness README (Branch 4).
-- TCG: multiply timeouts.
-- If QEMU missing: `go test -tags=qemu` skips with a clear message
-  (R-VM-11).
+- KVM boot budget: 3 minutes (see `test/vm/README.md`).
+- TCG: 12 minutes.
+- If QEMU missing: `go test -tags=vm` and `go test -tags=qemu` skip
+  with a clear message (R-VM-11).
+- Fast Linux smoke: the same packet cases may run with a netns DUT
+  (`TestLinuxNetnsPacketLab`) when QEMU is unnecessary. CHR still
+  requires a QEMU guest.
+- One-command instructions: [`test/vm/README.md`](../../test/vm/README.md).
 
 ## 9. Relation to the old Vagrant stub
 
@@ -120,3 +124,4 @@ Branch 4 replaces the lab story; do not extend Vagrant for v2.
 ## 10. Revision log
 
 - **v1** (2026-12-26) — Branch 1.
+- **v1.1** (2026-12-26) — Branch 4 harness, netns smoke, boot budgets.

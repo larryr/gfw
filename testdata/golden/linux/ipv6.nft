@@ -15,6 +15,7 @@ table inet gfw_filter {
 		type filter hook input priority 0; policy drop;
 		ct state invalid drop
 		iifname "lo" accept
+		meta l4proto ipv6-icmp icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert } accept
 		# r3 ipv6.gfw:24 drop >
 		meta l4proto ipv6-icmp drop
 		# r2 ipv6.gfw:23 allow >
@@ -27,6 +28,7 @@ table inet gfw_filter {
 		type filter hook output priority 0; policy drop;
 		ct state invalid drop
 		oifname "lo" accept
+		meta l4proto ipv6-icmp icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert } accept
 		# r3 ipv6.gfw:24 drop >
 		meta l4proto ipv6-icmp drop
 		ct state established,related accept
@@ -36,6 +38,7 @@ table inet gfw_filter {
 	chain forward {
 		type filter hook forward priority 0; policy drop;
 		ct state invalid drop
+		meta l4proto ipv6-icmp icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert } accept
 		# r3 ipv6.gfw:24 drop >
 		meta l4proto ipv6-icmp drop
 		# r1 ipv6.gfw:22 allow >

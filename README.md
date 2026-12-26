@@ -4,9 +4,9 @@ Policy compiler for a combined **router + firewall**, dual-stack
 (**IPv4 and IPv6**). Source language: Mignis-derived `.gfw` (v2).
 Targets: Linux `nftables` + `iproute2`, and MikroTik RouterOS v7.
 
-Status: **Branch 2 — Go core compiler**. `gfw check`, `explain`, `learn`,
-and `compile --emit=ir` are implemented. Linux and RouterOS lowering land
-on the next stacked branch. Design docs: [`docs/`](docs/README.md).
+Status: **Branch 4 — QEMU / netns packet labs**. `gfw check`, `explain`,
+`learn`, `compile`, and Linux `apply` are implemented. VM harness:
+[`test/vm/README.md`](test/vm/README.md). Design docs: [`docs/`](docs/README.md).
 
 ```
 go build -o gfw ./cmd/gfw

@@ -33,7 +33,14 @@ fi
 if command -v sysctl >/dev/null 2>&1; then
   sysctl -p "$DIR/gfw.sysctl"
 fi
-ip -batch "$DIR/gfw.ip"
+# ip -batch treats each line as an OBJECT; a leading -6 is rejected.
+# Apply link/IPv4 lines with ip -batch, then IPv6 lines with ip -6 -batch.
+grep -v '^[[:space:]]*-6[[:space:]]' "$DIR/gfw.ip" > "$DIR/gfw.ip.batch4"
+ip -batch "$DIR/gfw.ip.batch4"
+sed -n 's/^[[:space:]]*-6[[:space:]]\{1,\}//p' "$DIR/gfw.ip" > "$DIR/gfw.ip.batch6"
+if [ -s "$DIR/gfw.ip.batch6" ]; then
+  ip -6 -batch "$DIR/gfw.ip.batch6"
+fi
 
 # Atomic nftables replace of gfw_* tables. Failure leaves previous tables.
 if ! nft -f "$DIR/gfw.nft"; then

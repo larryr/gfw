@@ -32,6 +32,7 @@ go test ./...
 go test -fuzz=FuzzParse -fuzztime=30s ./internal/syntax
 plantuml -checkonly docs/spec/diagrams/*.puml
 go test -tags=qemu ./internal/vm/...
+go test -tags=vm ./internal/vm/...
 ```
 
 Docs-only Branch 1 gate: PlantUML `-checkonly` plus review of this
@@ -134,7 +135,7 @@ plan against R-IDs.
 | R-VM-02 | CHR v7 boots in harness |
 | R-VM-03 | P-01..P-04 |
 | R-VM-04 | topology has lan, wan, mgmt |
-| R-VM-05 | cases run from `go test -tags=qemu` |
+| R-VM-05 | cases run from `go test -tags=vm` or `-tags=qemu` |
 | R-VM-06 | images.lock checksum verified before boot |
 | R-VM-07 | P-09, P-10 |
 | R-VM-08 | failed case leaves artifacts |

@@ -1,0 +1,9 @@
+# Pinned VM images for the Branch 4 harness (R-VM-06).
+# Images are fetched into the cache; they are never committed.
+# Format: name version sha256 url filename [inner-sha256 inner-filename]
+#
+# linux: Ubuntu 24.04 (noble) cloud image, dated 20261215
+# chr:   MikroTik RouterOS CHR 7.25.3 raw disk inside the official zip
+
+linux 20261215 8b30889c4dd7210ebb9a875fb57ea0a678064afcbeea2c73fc921352dacf8757 https://cloud-images.ubuntu.com/noble/20261215/noble-server-cloudimg-amd64.img noble-server-cloudimg-amd64.img
+chr 7.25.3 ef2a64816834a4b178a7e21e2976377b3dd5c79dff4cba9d2e3deb3b0518b1d5 https://download.mikrotik.com/routeros/7.25.3/chr-7.25.3.img.zip chr-7.25.3.img.zip 26a99c0742a6a0e9d55a9c566ed17be3bca11e1c89920930abfcaa82e86d881a chr-7.25.3.img

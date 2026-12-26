@@ -55,6 +55,9 @@ current Debian/Ubuntu).
 
 Conntrack: if `established yes`, each filter chain starts with
 `ct state established,related accept` and `ct state invalid drop`.
+When default rules are on, both backends also accept IPv6 Neighbor
+Discovery (RS/RA/NS/NA) so DAD and on-link forwarding work under a
+default-drop input policy.
 
 Interface binding: `iifname` / `oifname` using the **device** (and VLAN
 subif name, e.g. `eth1.10`), not only address sets — addresses alone
@@ -64,8 +67,11 @@ Masquerade: `oifname wan masquerade` in `ip gfw_nat postrouting`.
 IPv6 masquerade only if the matrix says yes for that kernel feature;
 otherwise `E-TGT-UNSUP` or documented partial.
 
-`ip -batch gfw.ip` creates VLAN links (`ip link add link eth1 name
-eth1.10 type vlan id 10`), addresses, and routes. Sysctl:
+`ip -batch` applies link and IPv4 lines from `gfw.ip`. IPv6 lines are
+stored with a `-6` prefix; `ip -batch` rejects that prefix, so apply
+strips it and runs `ip -6 -batch`. Those lines create VLAN links
+(`ip link add link eth1 name eth1.10 type vlan id 10`), addresses, and
+routes. Sysctl:
 
 ```
 net.ipv4.ip_forward=1
@@ -171,3 +177,4 @@ Branch 3 must not mark IPv6 NAT `yes` without a golden plus, in Branch
 ## 7. Revision log
 
 - **v1** (2026-12-26) — Branch 1.
+- **v1.1** (2026-12-26) — Branch 4: apply splits `gfw.ip` so IPv6 uses `ip -6 -batch`.

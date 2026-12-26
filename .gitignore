@@ -24,3 +24,8 @@ docs/spec/diagrams/*.eps
 
 # Go fuzz corpora generated at runtime
 **/testdata/fuzz/
+
+# VM harness cache, overlays, and failure artifacts (images are never committed)
+.cache/
+artifacts/
+/gfw
