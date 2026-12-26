@@ -1,21 +1,36 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"larryr/gfw/internal/backend"
+	"larryr/gfw/internal/backend/linux"
+	"larryr/gfw/internal/backend/mikrotik"
 	"larryr/gfw/internal/diag"
 	"larryr/gfw/internal/ir"
 )
+
+func lookupTarget(name string) backend.Target {
+	switch name {
+	case "linux":
+		return linux.Target{}
+	case "routeros", "mikrotik":
+		return mikrotik.Target{}
+	}
+	return nil
+}
 
 func cmdCompile(args []string) int {
 	fs := flag.NewFlagSet("compile", flag.ContinueOnError)
 	var g globalFlags
 	addGlobal(fs, &g)
-	target := fs.String("target", "", "linux|routeros")
+	target := fs.String("target", "", "linux|routeros|mikrotik")
 	emit := fs.String("emit", "target", "ir|target")
 	outDir := fs.String("out", "", "output directory")
 	if err := parseFlags(fs, args); err != nil {
@@ -42,26 +57,98 @@ func cmdCompile(args []string) int {
 		fmt.Fprintln(os.Stderr, "compile requires --target linux|routeros (or --emit=ir)")
 		return exitUsage
 	}
-	tgt := backend.Lookup(*target)
+	tgt := lookupTarget(*target)
 	if tgt == nil {
 		fmt.Fprintf(os.Stderr, "unknown target %q\n", *target)
 		return exitUsage
 	}
 	arts, diags := tgt.Lower(c.Policy)
-	_ = arts
-	_ = outDir
-	if g.JSON {
-		obj := map[string]any{
-			"schema": "gfw.compile.v1", "ok": false, "syntax": "gfw-v2",
-			"target": *target, "emit": *emit,
-			"errors": diag.MarshalList(diags), "warnings": []any{},
-			"artifacts": []any{},
-		}
-		_ = json.NewEncoder(os.Stdout).Encode(obj)
-		return exitTarget
+	all := append(diag.List{}, c.Diags...)
+	all = append(all, diags...)
+	if g.Strict {
+		all = all.PromoteWarnings()
 	}
-	fmt.Fprint(os.Stderr, diag.FormatText(diags, useColor(g)))
-	return exitTarget
+	if diags.HasErrors() || all.HasErrors() {
+		return emitCompile(g, *target, *emit, nil, all, false)
+	}
+	if *outDir != "" {
+		if err := os.MkdirAll(*outDir, 0755); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return exitInternal
+		}
+		for _, a := range arts {
+			mode := os.FileMode(0644)
+			if filepath.Ext(a.Name) == ".sh" {
+				mode = 0755
+			}
+			if err := os.WriteFile(filepath.Join(*outDir, a.Name), a.Content, mode); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return exitInternal
+			}
+		}
+		if !g.JSON {
+			if len(all.Warnings()) > 0 {
+				fmt.Fprint(os.Stderr, diag.FormatText(all.Warnings(), useColor(g)))
+			}
+			return exitOK
+		}
+	}
+	return emitCompile(g, *target, *emit, arts, all, true)
+}
+
+func emitCompile(g globalFlags, target, emit string, arts []backend.Artifact, diags diag.List, ok bool) int {
+	code := exitOK
+	if !ok {
+		code = exitTarget
+	} else if g.Strict && len(diags.Warnings()) > 0 {
+		code = exitSemantic
+		ok = false
+	}
+	if g.JSON {
+		type art struct {
+			Name    string `json:"name"`
+			SHA256  string `json:"sha256"`
+			Bytes   int    `json:"bytes"`
+			Content string `json:"content,omitempty"`
+		}
+		var list []art
+		for _, a := range arts {
+			sum := sha256.Sum256(a.Content)
+			item := art{Name: a.Name, SHA256: hex.EncodeToString(sum[:]), Bytes: len(a.Content)}
+			list = append(list, item)
+		}
+		obj := map[string]any{
+			"schema": "gfw.compile.v1", "ok": ok, "syntax": "gfw-v2",
+			"target": target, "emit": emit,
+			"errors": diag.MarshalList(diags.Errors()), "warnings": diag.MarshalList(diags.Warnings()),
+			"artifacts": list,
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		_ = enc.Encode(obj)
+		return code
+	}
+	if len(diags) > 0 {
+		fmt.Fprint(os.Stderr, diag.FormatText(diags, useColor(g)))
+	}
+	if !ok {
+		return code
+	}
+	if len(arts) == 1 {
+		os.Stdout.Write(arts[0].Content)
+		return code
+	}
+	for i, a := range arts {
+		if i > 0 {
+			fmt.Fprintln(os.Stdout)
+		}
+		fmt.Fprintf(os.Stdout, "===== %s =====\n", a.Name)
+		os.Stdout.Write(a.Content)
+		if len(a.Content) > 0 && a.Content[len(a.Content)-1] != '\n' {
+			fmt.Fprintln(os.Stdout)
+		}
+	}
+	return code
 }
 
 func emitIR(g globalFlags, c compiled, emit string) int {

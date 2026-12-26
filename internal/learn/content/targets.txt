@@ -1,9 +1,12 @@
 Targets (same IR, two backends)
 
 linux     nftables + iproute2
-          artifacts: gfw.nft  gfw.ip  gfw.sysctl  [gfw.tc if qos]
+          artifacts: gfw.nft  gfw.ip  gfw.sysctl  gfw.apply.sh  gfw.rollback.sh
+          [gfw.tc if qos — reserved, not emitted]
 routeros  MikroTik RouterOS v7 .rsc
           artifact: gfw.rsc
+          CLI aliases: --target routeros | mikrotik
 
-Branch 2 compiles through IR (gfw compile --emit=ir).
-Branch 3 implements lowering. Feature matrix: docs/spec/04-backends.md
+Feature matrix: docs/spec/04-backends.md
+IPv4 NAT (masquerade, SNAT, DNAT) lowers on both targets.
+IPv6 NAT is unsupported (E-TGT-UNSUP) in this build.

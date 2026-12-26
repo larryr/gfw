@@ -1,0 +1,14 @@
+# gfw 0.3.0-dev target=linux sha256=acf815ca9ecc200d
+# ip -batch gfw.ip   # links, VLAN, addresses, routes
+link set eth0 up
+addr replace 203.0.113.2/24 dev eth0
+-6 addr replace 2001:db8:1::2/64 dev eth0
+link add link eth1 name eth1.10 type vlan id 10
+link set eth1.10 up
+addr replace 10.0.10.1/24 dev eth1.10
+-6 addr replace 2001:db8:10::1/64 dev eth1.10
+link set eth2 up
+addr replace 192.0.2.1/24 dev eth2
+route replace 0.0.0.0/0 via 203.0.113.1 dev eth0
+-6 route replace ::/0 via 2001:db8:1::1 dev eth0
+route replace 10.9.0.0/16 via 10.0.10.254 metric 10

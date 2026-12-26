@@ -21,7 +21,7 @@ routes {
 }
 
 firewall {
-    lan [.] > wan
+    10.0.10.0/24 [.] > wan
     lan     > wan
     mypc6   > wan
     *       > local:22 tcp

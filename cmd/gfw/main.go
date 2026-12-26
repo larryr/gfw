@@ -59,8 +59,7 @@ func run(args []string) (code int) {
 	case "learn":
 		return cmdLearn(rest)
 	case "apply":
-		fmt.Fprintln(os.Stderr, "gfw apply is target-side and lands with Branch 3/4")
-		return exitApply
+		return cmdApply(rest)
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command %q\n", cmd)
 		fmt.Fprint(os.Stderr, usage())
@@ -78,7 +77,8 @@ Usage:
 
 Commands:
   check      lex/parse/sema/check a policy
-  compile    lower a policy (--emit=ir in this build; backends in Branch 3)
+  compile    lower a policy (--target linux|routeros, or --emit=ir)
+  apply      compile and apply Linux artifacts (requires nft and ip)
   explain    IR packet trace
   learn      self-learning help
   version    compiler and syntax versions

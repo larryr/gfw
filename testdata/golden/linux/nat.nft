@@ -1,0 +1,64 @@
+# gfw 0.3.0-dev target=linux sha256=07cf75cc5f56fcb0
+# Atomic replace of gfw-owned tables. Apply with: nft -f gfw.nft
+# Minimum nft: 0.9+ (destroy table). Filter uses inet for dual-stack.
+destroy table inet gfw_filter
+destroy table ip gfw_nat
+destroy table ip6 gfw_nat
+
+table inet gfw_filter {
+	set a4_mypc {
+		type ipv4_addr
+		flags interval
+		elements = { 10.0.10.20 }
+	}
+	chain input {
+		type filter hook input priority 0; policy drop;
+		ct state invalid drop
+		iifname "lo" accept
+		# r5 nat.gfw:26 allow >
+		fib daddr type local tcp dport 22 accept
+		ct state established,related accept
+		meta nfproto ipv4 reject # default input reject
+		meta nfproto ipv6 drop # default input drop
+	}
+	chain output {
+		type filter hook output priority 0; policy drop;
+		ct state invalid drop
+		oifname "lo" accept
+		ct state established,related accept
+		meta nfproto ipv4 reject # default output reject
+		meta nfproto ipv6 drop # default output drop
+	}
+	chain forward {
+		type filter hook forward priority 0; policy drop;
+		ct state invalid drop
+		# r1 nat.gfw:22 allow >
+		meta nfproto ipv4 iifname "eth1" oifname "eth0" accept
+		# r2 nat.gfw:23 allow >
+		meta nfproto ipv4 iifname "eth1" oifname "eth0" accept
+		# r3 nat.gfw:24 allow >
+		meta nfproto ipv4 iifname "eth0" ip daddr 10.0.10.20 tcp dport 443 accept
+		# r4 nat.gfw:25 allow >
+		meta nfproto ipv4 iifname "eth0" ip daddr 10.0.10.20 tcp dport 80 accept
+		ct state established,related accept
+		meta nfproto ipv4 reject # default forward reject
+		meta nfproto ipv6 drop # default forward drop
+	}
+}
+
+table ip gfw_nat {
+	chain prerouting {
+		type nat hook prerouting priority -100; policy accept;
+		# r3 nat.gfw:24 allow >
+		iifname "eth0" ip daddr 203.0.113.2 meta l4proto tcp tcp dport 443 dnat to 10.0.10.20:443
+		# r4 nat.gfw:25 allow >
+		iifname "eth0" ip daddr 203.0.113.2 meta l4proto tcp tcp dport 8080 dnat to 10.0.10.20:80
+	}
+	chain postrouting {
+		type nat hook postrouting priority 100; policy accept;
+		# r1 nat.gfw:22 allow >
+		iifname "eth1" oifname "eth0" masquerade
+		# r2 nat.gfw:23 allow >
+		iifname "eth1" oifname "eth0" snat to 203.0.113.2
+	}
+}

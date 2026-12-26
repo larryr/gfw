@@ -1,7 +1,8 @@
 Idioms (gfw v2)
 
-Masquerade out:
+Masquerade out (IPv4; IPv6 masquerade is E-TGT-UNSUP):
   lan [.] > wan
+  10.0.10.0/24 [.] > wan     # IPv4-only on a dual-stack lan
 
 Allow LAN to WAN:
   lan > wan

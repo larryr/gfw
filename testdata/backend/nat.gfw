@@ -1,0 +1,31 @@
+options {
+    established yes
+    forwarding  yes
+    mgmt 192.0.2.0/24 -> local:22 tcp
+}
+
+interfaces {
+    wan eth0 203.0.113.2/24
+    lan eth1 10.0.10.1/24
+    mgmt eth2 192.0.2.1/24
+}
+
+aliases {
+    mypc 10.0.10.20
+}
+
+routes {
+    default via 203.0.113.1 dev wan
+}
+
+firewall {
+    lan [.] > wan
+    lan [203.0.113.2] > wan
+    wan > [wan:443] mypc:443 tcp
+    wan > [203.0.113.2:8080] mypc:80 tcp
+    *   > local:22 tcp
+}
+
+defaults {
+    ipv4 reject
+}

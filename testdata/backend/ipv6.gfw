@@ -1,0 +1,29 @@
+options {
+    established yes
+    forwarding  yes
+    mgmt 2001:db8:2::/64 -> local:22 tcp
+}
+
+interfaces {
+    wan eth0 2001:db8:1::2/64
+    lan eth1 2001:db8:10::1/64
+    mgmt eth2 2001:db8:2::1/64
+}
+
+aliases {
+    mypc6 2001:db8:10::20
+}
+
+routes {
+    default6 via 2001:db8:1::1 dev wan
+}
+
+firewall {
+    mypc6 > wan
+    * > local:22 tcp
+    * / * icmpv6
+}
+
+defaults {
+    ipv6 drop
+}
