@@ -14,5 +14,10 @@
 .vagrant
 .DS_Store
 
+# PlantUML renders are documentation-time only; commit .puml sources
+docs/spec/diagrams/*.svg
+docs/spec/diagrams/*.png
+docs/spec/diagrams/*.eps
+
 # Dependency directories (remove the comment below to include it)
 # vendor/

@@ -1,0 +1,32 @@
+@startuml 05-qemu-test-topology
+title QEMU lab topology
+
+skinparam shadowing false
+skinparam monochrome true
+
+node "Host runner" as host {
+  [gfw compile]
+  [packet driver]
+  [artifact collector]
+}
+
+node "mgmt-client\n192.0.2.0/24" as mgmt
+node "DUT guest\nLinux nft or CHR v7" as dut
+node "lan-client\n10.0.10.0/24\n2001:db8:10::/64" as lan
+node "wan-peer\n203.0.113.0/24\n2001:db8:1::/64" as wan
+
+host --> dut : SSH / SCP apply
+mgmt --> dut : NIC0 mgmt
+lan --> dut : NIC1 lan
+dut --> wan : NIC2 wan
+host --> lan : inject packets
+host --> wan : observe NAT / deny
+host --> mgmt : lockout path
+
+note bottom of dut
+  Same topology for both targets.
+  Apply method differs:
+  nft -f vs /import gfw.rsc
+end note
+
+@enduml

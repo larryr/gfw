@@ -1,0 +1,43 @@
+@startuml 03-ir-and-lowering
+title IR waist and lowering
+
+skinparam shadowing false
+skinparam monochrome true
+
+rectangle "gfw v2 policy" as pol
+rectangle "AST" as ast
+rectangle "IR Policy" as ir {
+  rectangle "Interfaces / VLANs / prefixes" as ifs
+  rectangle "Aliases as sets" as als
+  rectangle "Routes v4/v6" as rts
+  rectangle "Rules deny-priority" as rls
+  rectangle "NAT SNAT/DNAT/masq" as nat
+  rectangle "Defaults + mgmt flow" as dfl
+}
+
+rectangle "linux backend" as lin {
+  rectangle "gfw.nft" as nft
+  rectangle "gfw.ip" as ipb
+  rectangle "gfw.sysctl" as sys
+}
+
+rectangle "mikrotik backend" as ros {
+  rectangle "gfw.rsc" as rsc
+}
+
+rectangle "explain engine" as exp
+rectangle "check engine" as chk
+
+pol --> ast
+ast --> ir
+ir --> chk
+ir --> exp
+ir --> lin
+ir --> ros
+
+note bottom of ir
+  Backends and explain
+  consume IR only
+end note
+
+@enduml

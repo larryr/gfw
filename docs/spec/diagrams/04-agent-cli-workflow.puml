@@ -1,0 +1,40 @@
+@startuml 04-agent-cli-workflow
+title Human and agent CLI workflow
+
+skinparam shadowing false
+skinparam monochrome true
+
+actor Human
+actor "AI agent" as Agent
+participant "gfw CLI" as CLI
+participant "learn topics" as Learn
+participant "check / explain / compile" as Pipe
+
+Human -> CLI : gfw learn
+Agent -> CLI : gfw learn --json
+CLI -> Learn : list topics
+Learn --> CLI : grammar, idioms, examples, targets
+CLI --> Human : text
+CLI --> Agent : JSON
+
+Human -> CLI : gfw check policy.gfw
+Agent -> CLI : gfw check --json policy.gfw
+CLI -> Pipe : same pipeline
+Pipe --> CLI : diagnostics + exit code
+CLI --> Human : stderr text
+CLI --> Agent : JSON schema gfw.check.v1
+
+Agent -> CLI : gfw explain --json --packet ...
+CLI -> Pipe : IR trace
+Pipe --> Agent : gfw.explain.v1
+
+Agent -> CLI : gfw compile --target linux
+CLI -> Pipe : lower
+Pipe --> Agent : artifacts
+
+note over Human, Agent
+  Same checks, same exit codes,
+  no agent-only skip flags
+end note
+
+@enduml
