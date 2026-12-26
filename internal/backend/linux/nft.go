@@ -96,6 +96,8 @@ func writeChain(b *strings.Builder, p *ir.Policy, path string) {
 		if path == "output" {
 			b.WriteString("		oifname \"lo\" accept\n")
 		}
+		// IPv6 ND uses link-local addresses; default drop would break DAD and forwarding.
+		b.WriteString("		meta l4proto ipv6-icmp icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert } accept\n")
 	}
 	writeIgnore(b, p, path)
 	// Deny before allow so first-match implements Mignis deny-priority.

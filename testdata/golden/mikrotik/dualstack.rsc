@@ -76,6 +76,18 @@
 /ipv6 firewall filter add chain=input connection-state=invalid action=drop comment="gfw:invalid-input"
 /ipv6 firewall filter add chain=output connection-state=invalid action=drop comment="gfw:invalid-output"
 /ipv6 firewall filter add chain=forward connection-state=invalid action=drop comment="gfw:invalid-forward"
+/ipv6 firewall filter add chain=input protocol=icmpv6 icmp-options=133:0-255 action=accept comment="gfw:nd-rs-input"
+/ipv6 firewall filter add chain=input protocol=icmpv6 icmp-options=134:0-255 action=accept comment="gfw:nd-ra-input"
+/ipv6 firewall filter add chain=input protocol=icmpv6 icmp-options=135:0-255 action=accept comment="gfw:nd-ns-input"
+/ipv6 firewall filter add chain=input protocol=icmpv6 icmp-options=136:0-255 action=accept comment="gfw:nd-na-input"
+/ipv6 firewall filter add chain=output protocol=icmpv6 icmp-options=133:0-255 action=accept comment="gfw:nd-rs-output"
+/ipv6 firewall filter add chain=output protocol=icmpv6 icmp-options=134:0-255 action=accept comment="gfw:nd-ra-output"
+/ipv6 firewall filter add chain=output protocol=icmpv6 icmp-options=135:0-255 action=accept comment="gfw:nd-ns-output"
+/ipv6 firewall filter add chain=output protocol=icmpv6 icmp-options=136:0-255 action=accept comment="gfw:nd-na-output"
+/ipv6 firewall filter add chain=forward protocol=icmpv6 icmp-options=133:0-255 action=accept comment="gfw:nd-rs-forward"
+/ipv6 firewall filter add chain=forward protocol=icmpv6 icmp-options=134:0-255 action=accept comment="gfw:nd-ra-forward"
+/ipv6 firewall filter add chain=forward protocol=icmpv6 icmp-options=135:0-255 action=accept comment="gfw:nd-ns-forward"
+/ipv6 firewall filter add chain=forward protocol=icmpv6 icmp-options=136:0-255 action=accept comment="gfw:nd-na-forward"
 # r3 dualstack.gfw:28 allow >
 /ipv6 firewall filter add chain=forward in-interface=lan out-interface=eth0 action=accept log=yes log-prefix="gfw" comment="gfw:r3"
 # r4 dualstack.gfw:29 allow >

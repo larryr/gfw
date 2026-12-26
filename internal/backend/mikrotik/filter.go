@@ -101,6 +101,14 @@ func writeFilterFamily(b *strings.Builder, p *ir.Policy, v6 bool) {
 		for _, chain := range []string{"input", "output", "forward"} {
 			fmt.Fprintf(b, "%s add chain=%s connection-state=invalid action=drop comment=\"gfw:invalid-%s\"\n", path, chain, chain)
 		}
+		if v6 {
+			for _, chain := range []string{"input", "output", "forward"} {
+				fmt.Fprintf(b, "%s add chain=%s protocol=icmpv6 icmp-options=133:0-255 action=accept comment=\"gfw:nd-rs-%s\"\n", path, chain, chain)
+				fmt.Fprintf(b, "%s add chain=%s protocol=icmpv6 icmp-options=134:0-255 action=accept comment=\"gfw:nd-ra-%s\"\n", path, chain, chain)
+				fmt.Fprintf(b, "%s add chain=%s protocol=icmpv6 icmp-options=135:0-255 action=accept comment=\"gfw:nd-ns-%s\"\n", path, chain, chain)
+				fmt.Fprintf(b, "%s add chain=%s protocol=icmpv6 icmp-options=136:0-255 action=accept comment=\"gfw:nd-na-%s\"\n", path, chain, chain)
+			}
+		}
 	}
 	writeIgnoreROS(b, p, path)
 	emitROSRules(b, p, path, fam, true)

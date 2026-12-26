@@ -1,0 +1,35 @@
+# Dual-stack lab policy for the Linux DUT (eth0=wan, eth1=lan, eth2=mgmt).
+options {
+    established yes
+    forwarding  yes
+    mgmt 192.0.2.0/24 -> local:22 tcp
+}
+
+interfaces {
+    mgmt eth2 192.0.2.1/24
+    wan  eth0 203.0.113.2/24  2001:db8:1::2/64
+    lan  eth1 10.0.10.1/24    2001:db8:10::1/64
+}
+
+aliases {
+    mypc  10.0.10.20
+    mypc6 2001:db8:10::20
+}
+
+routes {
+    default  via 203.0.113.1 dev wan
+    default6 via 2001:db8:1::1 dev wan
+}
+
+firewall {
+    10.0.10.0/24 [.] > wan
+    lan     > wan
+    mypc6   > wan
+    *       > local:22 tcp
+    wan     > [wan:443] mypc:443 tcp
+}
+
+defaults {
+    ipv4 reject
+    ipv6 drop
+}

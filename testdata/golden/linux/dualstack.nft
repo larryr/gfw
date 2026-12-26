@@ -25,6 +25,7 @@ table inet gfw_filter {
 		type filter hook input priority 0; policy drop;
 		ct state invalid drop
 		iifname "lo" accept
+		meta l4proto ipv6-icmp icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert } accept
 		# r5 dualstack.gfw:30 allow >
 		fib daddr type local tcp dport 22 log prefix "gfw r5 " accept
 		ct state established,related accept
@@ -35,6 +36,7 @@ table inet gfw_filter {
 		type filter hook output priority 0; policy drop;
 		ct state invalid drop
 		oifname "lo" accept
+		meta l4proto ipv6-icmp icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert } accept
 		# r11 dualstack.gfw:34 drop >
 		meta nfproto ipv4 ip daddr 10.0.10.66 log prefix "gfw r11 " drop
 		# r6 dualstack.gfw:31 allow >
@@ -46,6 +48,7 @@ table inet gfw_filter {
 	chain forward {
 		type filter hook forward priority 0; policy drop;
 		ct state invalid drop
+		meta l4proto ipv6-icmp icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert } accept
 		# r11 dualstack.gfw:34 drop >
 		meta nfproto ipv4 ip daddr 10.0.10.66 log prefix "gfw r11 " drop
 		# r1 dualstack.gfw:27 allow >
