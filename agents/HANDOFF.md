@@ -10,7 +10,8 @@ work; do not commit directly to `master`. Prune freely — git keeps history.
   owns `CLAUDE.md`, `AGENTS.md`, `agents/*`, `docs/**`, and a short
   `README.md` pointer. Docs, specs, diagrams, process, and test plan only.
   No Go implementation on this branch.
-- **Open PRs:** Branch 1 PR (created with this handoff). No other gfw PRs
+- **Open PRs:** [#1](https://github.com/larryr/gfw/pull/1) Branch 1
+  (`cursor/docs-architecture-and-process-8464`). No other gfw PRs
   existed at start (`larryr/gfw` had zero PRs and zero issues).
 
 ## Current state (update in place)
