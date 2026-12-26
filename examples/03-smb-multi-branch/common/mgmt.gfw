@@ -1,0 +1,6 @@
+# Shared management and forwarding options for every branch router.
+options {
+    established yes
+    forwarding  yes
+    mgmt 192.0.2.0/24 -> local:22 tcp
+}

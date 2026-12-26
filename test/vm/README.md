@@ -1,11 +1,11 @@
-# VM test harness (Branch 4)
+# VM test harness (Branch 4 + Branch 5)
 
 Packet-level proof for compiled gfw policies on a Linux nftables router
 and on MikroTik RouterOS v7 CHR. Spec: [`docs/spec/06-qemu-test-harness.md`](../../docs/spec/06-qemu-test-harness.md).
 
 Default `go test -race ./...` runs only the fast harness unit tests
-(images.lock, cloud-init, QEMU argv, lab policy compile, P-08 lockout).
-Live labs need the `vm` (or `qemu`) build tag.
+(images.lock, cloud-init, QEMU argv, lab policy compile, example
+policies, P-08 lockout). Live labs need the `vm` (or `qemu`) build tag.
 
 ## Prerequisites
 
@@ -25,7 +25,7 @@ From the repository root:
 
 ```sh
 # Fast unit tests (also part of go test -race ./...)
-go test ./internal/vm
+go test ./internal/vm ./examples
 
 # Linux netns packet lab (no QEMU). Applies gfw.sysctl / gfw.ip / gfw.nft.
 go test -tags=vm -timeout 10m -count=1 ./internal/vm -run TestLinuxNetnsPacketLab
@@ -36,11 +36,23 @@ go test -tags=vm -timeout 30m -count=1 ./internal/vm -run TestLinuxQEMUPacketLab
 # MikroTik CHR v7 QEMU guest + import + packet matrix
 go test -tags=vm -timeout 30m -count=1 ./internal/vm -run TestMikroTikCHRPacketLab
 
+# Scenario A: home multi-zone router (Linux QEMU)
+go test -tags=vm -timeout 30m -count=1 ./internal/vm -run TestScenarioAHomeLinux
+
+# Scenario A: home multi-zone router (MikroTik CHR v7 QEMU)
+go test -tags=vm -timeout 30m -count=1 ./internal/vm -run TestScenarioAHomeCHR
+
+# Scenario B: two live routers (Linux HQ + CHR Branch A) over a transit bridge
+go test -tags=vm -timeout 45m -count=1 ./internal/vm -run TestScenarioBMultiBranch
+
+# Scenario C: two live Linux gateways (on-prem + cloud edge)
+go test -tags=vm -timeout 45m -count=1 ./internal/vm -run TestScenarioCCloudHybrid
+
 # Everything tagged (skips QEMU cases with a clear message if qemu is absent)
-go test -tags=vm -timeout 45m -count=1 ./internal/vm
+go test -tags=vm -timeout 90m -count=1 ./internal/vm
 
 # Same tag as spec 07
-go test -tags=qemu -timeout 45m -count=1 ./internal/vm
+go test -tags=qemu -timeout 90m -count=1 ./internal/vm
 ```
 
 Make targets:
@@ -50,12 +62,15 @@ make -C test/vm test          # unit tests
 make -C test/vm netns         # Linux netns packets
 make -C test/vm qemu-linux    # Linux QEMU
 make -C test/vm qemu-chr      # CHR v7 QEMU
+make -C test/vm scenario-a    # home lab Linux + CHR
+make -C test/vm scenario-b    # multi-branch two-VM
+make -C test/vm scenario-c    # hybrid cloud two-VM
 make -C test/vm qemu          # all tagged labs
 ```
 
 ## Topology
 
-One DUT, three L2 segments (spec 06):
+Branch 4 one-DUT lab (spec 06):
 
 | Role | IPv4 | IPv6 |
 |------|------|------|
@@ -69,8 +84,13 @@ One DUT, three L2 segments (spec 06):
 Linux device names: `eth0` wan, `eth1` lan, `eth2` mgmt.
 CHR names: `ether1` mgmt, `ether2` lan, `ether3` wan.
 
-Peers are Linux network namespaces. The Linux DUT is either a fourth
-namespace (fast smoke) or a QEMU guest. CHR is always a QEMU guest.
+Branch 5 scenarios apply the real [`examples/`](../../examples/README.md) policies:
+
+- **A Home lab:** WAN, LAN, IoT, guest, mgmt. Linux `home-router.gfw` and CHR `home-router-chr.gfw`.
+- **B Multi-branch:** HQ Ubuntu router + Branch A CHR, shared transit `10.255.0.0/24`, HQ LAN/DMZ and Branch LAN peers.
+- **C Hybrid:** on-prem Linux GW + cloud-edge Linux GW, transit `10.255.1.0/24`, Internet / app / DB / on-prem LAN peers.
+
+Peers are Linux network namespaces. Routers are QEMU guests.
 
 ## Images and cache
 
@@ -104,3 +124,6 @@ under `artifacts/<target>/<case>/` (serial log, nft ruleset or `/export`).
 - **Linux netns / QEMU:** compile `--target linux`, apply sysctl + `ip -batch` + `nft -f`, then P-01..P-06 (IPv4/IPv6 allow and deny, masquerade, DNAT). QEMU also runs P-07 mgmt SSH. P-09 reapplies a deny policy. P-10 feeds a bad `nft -f` and checks the previous ruleset still forwards.
 - **CHR QEMU:** serial first-boot, SSH, `/import gfw.rsc` with no syntax/runtime errors, idempotent re-import of `gfw:` tagged objects, then the same packet cases the feature matrix marks `yes`.
 - **P-08:** `testdata/vm/lockout.gfw` fails `check` with `E-SEM-LOCKOUT` and is refused by the runner. No VM required.
+- **Scenario A:** LAN→WAN/IoT allow, IoT/Guest→LAN deny, Guest WAN HTTPS allow and SSH deny, masquerade, DNAT, IPv6, mgmt SSH.
+- **Scenario B:** Branch LAN → HQ SMB across two routers, forbidden HQ port drop, HQ→Branch, DMZ DNAT, DMZ→corp isolation, IPv6 multi-hop, masquerade.
+- **Scenario C:** Internet→app DNAT, Internet→DB deny, on-prem→app multi-hop, on-prem→DB deny, DB→Internet deny, app→Postgres allow.

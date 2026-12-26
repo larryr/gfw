@@ -100,10 +100,12 @@ func (a *analyzer) interfaces() {
 			if host, err := netip.ParseAddr(addr.Text); err == nil {
 				iface.Hosts = append(iface.Hosts, host)
 			}
-			pref, diags := parsePrefix(addr, true)
+			// Interface addresses are host+prefixlen (iproute form: 10.0.10.1/24).
+			// Host bits are the interface address, not a sloppy network prefix.
+			pref, diags := parsePrefix(addr, false)
 			a.diags = append(a.diags, diags...)
 			if pref.IsValid() {
-				iface.Prefixes = append(iface.Prefixes, pref)
+				iface.Prefixes = append(iface.Prefixes, pref.Masked())
 			}
 		}
 		a.policy.Interfaces = append(a.policy.Interfaces, iface)

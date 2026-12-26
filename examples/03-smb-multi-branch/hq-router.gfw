@@ -1,0 +1,50 @@
+# HQ router: WAN, corp LAN, DMZ, transit/VPN to branches, management.
+@include "common/mgmt.gfw"
+@include "common/services.gfw"
+
+interfaces {
+    wan     eth0 203.0.113.2/24  2001:db8:1::2/64
+    corp    eth1 10.10.0.1/24    2001:db8:10::1/64
+    dmz     eth2 10.10.10.1/24   2001:db8:10:10::1/64
+    transit eth3 10.255.0.1/24   2001:db8:255::1/64
+    mgmt    eth4 192.0.2.1/24
+}
+
+routes {
+    default  via 203.0.113.1 dev wan
+    default6 via 2001:db8:1::1 dev wan
+    10.20.0.0/24 via 10.255.0.2 dev transit
+    10.30.0.0/24 via 10.255.0.3 dev transit
+    2001:db8:20::/64 via 2001:db8:255::2 dev transit
+    2001:db8:30::/64 via 2001:db8:255::3 dev transit
+}
+
+firewall {
+    hq_corp [.] > wan
+
+    corp    > wan
+    corp    > dmz
+    corp    > transit
+    transit > corp:443 tcp
+    transit > hq_files:445 tcp
+    transit > corp:22 tcp
+    hq_corp6 > wan
+
+    branch_a / branch_b
+    branch_b / branch_a
+    branch_a6 / hq_corp6:80 tcp
+    # corp > dmz is allowed; default-drop blocks DMZ initiation.
+    dmz    > wan:53 udp
+    dmz    > wan:(80, 443) tcp
+
+    wan > [wan:443] hq_web:443 tcp
+    wan > [wan:80] hq_web:80 tcp
+
+    mgmt > local:22 tcp
+    corp > local:22 tcp
+}
+
+defaults {
+    ipv4 drop
+    ipv6 drop
+}

@@ -33,6 +33,18 @@ func TestLinuxCloudInitPinsMACsAndUser(t *testing.T) {
 	}
 }
 
+func TestLinuxCloudInitNodeCustomNICs(t *testing.T) {
+	files := LinuxCloudInitNode("gfw-home", "gfw-home-linux", "ssh-ed25519 AAAATEST gfw-lab", HomeLinuxCloudNICs())
+	if !strings.Contains(files.MetaData, "gfw-home-linux") {
+		t.Fatal("instance-id")
+	}
+	for _, n := range HomeLinuxCloudNICs() {
+		if !strings.Contains(files.NetworkConfig, n.MAC) || !strings.Contains(files.NetworkConfig, "set-name: "+n.IfName) {
+			t.Fatalf("missing nic %+v in %s", n, files.NetworkConfig)
+		}
+	}
+}
+
 func TestWriteCloudInit(t *testing.T) {
 	dir := t.TempDir()
 	files := LinuxCloudInit("ssh-ed25519 AAAA test")

@@ -136,6 +136,91 @@ except Exception as e:
 	return nil, logPath, fmt.Errorf("tcp server in %s did not become ready: %s", ns, bytes.TrimSpace(errBuf.Bytes()))
 }
 
+// UDPEcho sends a datagram from ns and reports whether a reply arrived.
+func UDPEcho(ns, addr string, timeout time.Duration) ProbeResult {
+	fam := "socket.AF_INET"
+	if isIPv6Addr(addr) {
+		fam = "socket.AF_INET6"
+	}
+	py := fmt.Sprintf(`
+import socket,sys
+s=socket.socket(%s, socket.SOCK_DGRAM)
+s.settimeout(%f)
+try:
+    s.sendto(b"gfw", %s)
+    data,a=s.recvfrom(64)
+    print("ok")
+except Exception as e:
+    print(type(e).__name__+":"+str(e))
+    sys.exit(2)
+`, fam, timeout.Seconds(), pyAddr(addr))
+	out, err := Netns(ns, "python3", "-c", py)
+	out = strings.TrimSpace(out)
+	if err == nil && strings.Contains(out, "ok") {
+		return ProbeResult{OK: true, Detail: out}
+	}
+	to := strings.Contains(strings.ToLower(out), "timed out") || strings.Contains(out, "TimeoutError")
+	return ProbeResult{OK: false, Timeout: to, Err: errString(err), Detail: out}
+}
+
+// StartUDPServer listens in ns and echoes datagrams.
+func StartUDPServer(ns, listen string, hold time.Duration) (*exec.Cmd, string, error) {
+	logf, err := os.CreateTemp("", "gfw-udp-*.log")
+	if err != nil {
+		return nil, "", err
+	}
+	logPath := logf.Name()
+	fam := "socket.AF_INET"
+	if isIPv6Addr(listen) {
+		fam = "socket.AF_INET6"
+	}
+	py := fmt.Sprintf(`
+import socket,sys
+s=socket.socket(%s, socket.SOCK_DGRAM)
+s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+s.bind(%s)
+s.settimeout(%f)
+print("ready", flush=True)
+try:
+    data,a=s.recvfrom(64)
+    print("peer="+a[0], flush=True)
+    s.sendto(b"gfw", a)
+except Exception as e:
+    print("err="+str(e), flush=True)
+`, fam, pyAddr(listen), hold.Seconds())
+	bin, err := LookPath("python3")
+	if err != nil {
+		_ = logf.Close()
+		return nil, "", err
+	}
+	var cmd *exec.Cmd
+	if os.Geteuid() == 0 {
+		cmd = exec.Command("ip", "netns", "exec", ns, bin, "-c", py)
+	} else {
+		cmd = exec.Command("sudo", "-n", "ip", "netns", "exec", ns, bin, "-c", py)
+	}
+	cmd.Stdout = logf
+	var errBuf bytes.Buffer
+	cmd.Stderr = &errBuf
+	if err := cmd.Start(); err != nil {
+		_ = logf.Close()
+		return nil, "", err
+	}
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		_ = logf.Sync()
+		b, _ := os.ReadFile(logPath)
+		if strings.Contains(string(b), "ready") {
+			return cmd, logPath, nil
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	_ = cmd.Process.Kill()
+	_ = cmd.Wait()
+	_ = logf.Close()
+	return nil, logPath, fmt.Errorf("udp server in %s did not become ready: %s", ns, bytes.TrimSpace(errBuf.Bytes()))
+}
+
 func isIPv6Addr(addr string) bool {
 	host, _, err := net.SplitHostPort(addr)
 	if err != nil {

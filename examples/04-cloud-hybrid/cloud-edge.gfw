@@ -1,0 +1,51 @@
+# Cloud VPC edge / gateway.
+# Public HTTPS is DNATed to the app tier. DB has no Internet DNAT.
+# App may reach Postgres/Redis; DB cannot initiate to the public Internet.
+@include "common/mgmt.gfw"
+@include "common/defs.gfw"
+
+interfaces {
+    wan     eth0 203.0.113.2/24  2001:db8:1::2/64
+    app     eth1 10.50.10.1/24   2001:db8:50:10::1/64
+    db      eth2 10.50.20.1/24   2001:db8:50:20::1/64
+    transit eth3 10.255.1.2/24   2001:db8:255:1::2/64
+    mgmt    eth4 192.0.2.2/24
+}
+
+routes {
+    default  via 203.0.113.1 dev wan
+    default6 via 2001:db8:1::1 dev wan
+    10.40.0.0/24 via 10.255.1.1 dev transit
+    2001:db8:40::/64 via 2001:db8:255:1::1 dev transit
+}
+
+firewall {
+    cloud_app [.] > wan:53 udp
+    cloud_app [.] > wan:(80, 443) tcp
+
+    wan     > [wan:443] app_host:443 tcp
+    wan     > [wan:80] app_host:80 tcp
+
+    app     > db_host:5432 tcp
+    app     > db_redis:6379 tcp
+    app     > wan:53 udp
+    app     > wan:(80, 443) tcp
+
+    cloud_db / wan
+    db      / wan
+    wan     / cloud_db
+    onprem_lan > app_host:443 tcp
+    onprem_lan / cloud_db
+    transit > app_host:443 tcp
+    transit > cloud_app6:443 tcp
+    onprem6 > cloud_app6:443 tcp
+    bastion > db_host:22 tcp
+    bastion > local:22 tcp
+
+    mgmt > local:22 tcp
+}
+
+defaults {
+    ipv4 drop
+    ipv6 drop
+}

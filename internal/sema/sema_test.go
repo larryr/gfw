@@ -36,7 +36,7 @@ func TestFamilyMismatch(t *testing.T) {
 }
 
 func TestHostBitsWarn(t *testing.T) {
-	r := analyze(t, "interfaces { lan eth0 10.0.0.1/24 }\nfirewall { lan > * }\n")
+	r := analyze(t, "interfaces { lan eth0 10.0.0.1/24 }\naliases { bad 10.0.0.1/24 }\nfirewall { lan > * }\n")
 	found := false
 	for _, d := range r.Diags {
 		if d.Code == "W-SEM-HOSTBITS" {
@@ -45,6 +45,21 @@ func TestHostBitsWarn(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("expected host bits warning, got %v", r.Diags)
+	}
+}
+
+func TestInterfaceHostBitsAreAddress(t *testing.T) {
+	r := analyze(t, "interfaces { lan eth0 10.0.0.1/24 }\nfirewall { lan > * }\n")
+	for _, d := range r.Diags {
+		if d.Code == "W-SEM-HOSTBITS" {
+			t.Fatalf("interface address must not warn host bits: %v", r.Diags)
+		}
+	}
+	if len(r.Policy.Interfaces) != 1 || len(r.Policy.Interfaces[0].Hosts) != 1 {
+		t.Fatalf("expected interface host, got %+v", r.Policy.Interfaces)
+	}
+	if r.Policy.Interfaces[0].Hosts[0].String() != "10.0.0.1" {
+		t.Fatalf("host %s", r.Policy.Interfaces[0].Hosts[0])
 	}
 }
 

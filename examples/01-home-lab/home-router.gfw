@@ -1,0 +1,65 @@
+# Home network lab: dual-stack edge router.
+# Zones: WAN, trusted LAN, isolated IoT, guest, management.
+# Linux device names; compile --target mikrotik still succeeds (see home-router-chr.gfw).
+#
+# Intent:
+#   LAN  -> WAN and LAN -> IoT allowed
+#   IoT  -> LAN and Guest -> LAN blocked
+#   Guest -> WAN DNS/HTTP/HTTPS only
+#   IPv4 masquerade; IPv6 filtered without NAT
+#   DNAT HTTPS and WireGuard to the LAN server
+
+options {
+    established yes
+    forwarding  yes
+    mgmt 192.0.2.0/24 -> local:22 tcp
+}
+
+interfaces {
+    wan   eth0 203.0.113.2/24  2001:db8:1::2/64
+    lan   eth1 10.0.10.1/24    2001:db8:10::1/64
+    iot   eth2 10.0.20.1/24    2001:db8:20::1/64
+    guest eth3 10.0.30.1/24    2001:db8:30::1/64
+    mgmt  eth4 192.0.2.1/24
+}
+
+aliases {
+    lan_net     10.0.10.0/24
+    iot_net     10.0.20.0/24
+    guest_net   10.0.30.0/24
+    homeserver  10.0.10.20
+}
+
+routes {
+    default  via 203.0.113.1 dev wan
+    default6 via 2001:db8:1::1 dev wan
+}
+
+firewall {
+    lan_net   [.] > wan
+    iot_net   [.] > wan
+    guest_net [.] > wan:53 udp
+    guest_net [.] > wan:53 tcp
+    guest_net [.] > wan:(80, 443) tcp
+
+    lan   > wan
+    lan   > iot
+    iot   > wan
+
+    # Isolation is default-drop: do not add iot/lan denies, or LAN-initiated
+    # IoT replies would match the reverse drop before established accept.
+
+    guest > wan:53 udp
+    guest > wan:53 tcp
+    guest > wan:(80, 443) tcp
+
+    wan > [wan:443] homeserver:443 tcp
+    wan > [wan:51820] homeserver:51820 udp
+
+    mgmt > local:22 tcp
+}
+
+defaults {
+    ipv4 drop
+    ipv6 drop
+}

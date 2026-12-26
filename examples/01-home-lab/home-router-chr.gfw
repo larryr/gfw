@@ -1,0 +1,57 @@
+# Same home-lab intent as home-router.gfw, with RouterOS ether names.
+# NIC order matches the QEMU CHR lab: ether1 mgmt, ether2 lan, ether3 wan,
+# ether4 iot, ether5 guest.
+
+options {
+    established yes
+    forwarding  yes
+    mgmt 192.0.2.0/24 -> local:22 tcp
+}
+
+interfaces {
+    mgmt  ether1 192.0.2.1/24
+    lan   ether2 10.0.10.1/24    2001:db8:10::1/64
+    wan   ether3 203.0.113.2/24  2001:db8:1::2/64
+    iot   ether4 10.0.20.1/24    2001:db8:20::1/64
+    guest ether5 10.0.30.1/24    2001:db8:30::1/64
+}
+
+aliases {
+    lan_net     10.0.10.0/24
+    iot_net     10.0.20.0/24
+    guest_net   10.0.30.0/24
+    homeserver  10.0.10.20
+}
+
+routes {
+    default  via 203.0.113.1 dev wan
+    default6 via 2001:db8:1::1 dev wan
+}
+
+firewall {
+    lan_net   [.] > wan
+    iot_net   [.] > wan
+    guest_net [.] > wan:53 udp
+    guest_net [.] > wan:53 tcp
+    guest_net [.] > wan:(80, 443) tcp
+
+    lan   > wan
+    lan   > iot
+    iot   > wan
+
+    # Isolation is default-drop so LAN-initiated IoT/guest replies survive.
+
+    guest > wan:53 udp
+    guest > wan:53 tcp
+    guest > wan:(80, 443) tcp
+
+    wan > [wan:443] homeserver:443 tcp
+    wan > [wan:51820] homeserver:51820 udp
+
+    mgmt > local:22 tcp
+}
+
+defaults {
+    ipv4 drop
+    ipv6 drop
+}

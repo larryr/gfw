@@ -8,8 +8,19 @@ import (
 
 // ProvisionCHR completes first boot over serial: password, mgmt IP, SSH.
 func ProvisionCHR(s *Serial, timeout time.Duration) error {
+	return ProvisionCHRMgmt(s, timeout, DUTMGMT4, CHRMGMT)
+}
+
+// ProvisionCHRMgmt provisions CHR with a chosen management address and iface.
+func ProvisionCHRMgmt(s *Serial, timeout time.Duration, mgmtIP, mgmtIf string) error {
 	if s == nil {
 		return fmt.Errorf("CHR serial console missing")
+	}
+	if mgmtIP == "" {
+		mgmtIP = DUTMGMT4
+	}
+	if mgmtIf == "" {
+		mgmtIf = CHRMGMT
 	}
 	deadline := time.Now().Add(timeout)
 	if err := waitAny(s, []string{"Login:", "login:"}, time.Until(deadline)); err != nil {
@@ -48,7 +59,7 @@ func ProvisionCHR(s *Serial, timeout time.Duration) error {
 	cmds := []string{
 		`/user set admin password=` + CHRPassword,
 		`/ip dhcp-client remove [find]`,
-		`/ip address add address=` + DUTMGMT4 + `/24 interface=` + CHRMGMT + ` comment=gfw:bootstrap-mgmt`,
+		`/ip address add address=` + mgmtIP + `/24 interface=` + mgmtIf + ` comment=gfw:bootstrap-mgmt`,
 		`/ipv6 settings set disable-ipv6=no forward=yes`,
 		`/ip service set ssh disabled=no`,
 		`/ip firewall filter remove [find]`,

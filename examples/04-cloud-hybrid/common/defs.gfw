@@ -1,0 +1,13 @@
+# Shared hybrid-cloud prefixes and service hosts.
+aliases {
+    onprem_lan  10.40.0.0/24
+    onprem6     2001:db8:40::/64
+    cloud_app   10.50.10.0/24
+    cloud_app6  2001:db8:50:10::/64
+    cloud_db    10.50.20.0/24
+    app_host    10.50.10.20
+    db_host     10.50.20.20
+    db_redis    10.50.20.21
+    bastion     10.50.10.10
+    transit_net 10.255.1.0/24
+}

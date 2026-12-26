@@ -1,0 +1,70 @@
+# Small office / single-branch SMB edge router.
+# Zones: WAN, corporate LAN, DMZ (public web/mail), guest Wi-Fi, management.
+# DMZ egress is limited; management SSH is lockout-safe on the mgmt prefix.
+
+options {
+    established yes
+    forwarding  yes
+    mgmt 192.0.2.0/24 -> local:22 tcp
+}
+
+interfaces {
+    wan   eth0 203.0.113.2/24  2001:db8:1::2/64
+    corp  eth1 10.10.0.1/24    2001:db8:10::1/64
+    dmz   eth2 10.10.10.1/24   2001:db8:10:10::1/64
+    guest eth3 10.10.30.1/24   2001:db8:30::1/64
+    mgmt  eth4 192.0.2.1/24
+}
+
+aliases {
+    corp_net   10.10.0.0/24
+    dmz_net    10.10.10.0/24
+    guest_net  10.10.30.0/24
+    fileserver 10.10.0.20
+    webmail    10.10.10.20
+    webmail6   2001:db8:10:10::20
+    resolvers  (10.10.0.53, 1.1.1.1)
+}
+
+routes {
+    default  via 203.0.113.1 dev wan
+    default6 via 2001:db8:1::1 dev wan
+}
+
+firewall {
+    corp_net  [.] > wan
+    guest_net [.] > wan:53 udp
+    guest_net [.] > wan:53 tcp
+    guest_net [.] > wan:(80, 443) tcp
+
+    corp  > wan
+    corp  > dmz
+    corp  > fileserver:(445, 2049) tcp
+
+    # corp > dmz is allowed; default-drop blocks DMZ-initiated corp flows
+    # without breaking established replies.
+    dmz / guest
+    dmz / mgmt
+    dmz > wan:53 (tcp, udp)
+    dmz > wan:(80, 443) tcp
+    dmz > resolvers:53 udp
+
+    guest / corp
+    guest / dmz
+    guest > wan:53 udp
+    guest > wan:53 tcp
+    guest > wan:(80, 443) tcp
+
+    wan > [wan:80] webmail:80 tcp
+    wan > [wan:443] webmail:443 tcp
+    wan > [wan:25] webmail:25 tcp
+    webmail6 > wan
+
+    mgmt > local:22 tcp
+    corp > local:22 tcp
+}
+
+defaults {
+    ipv4 drop
+    ipv6 drop
+}
