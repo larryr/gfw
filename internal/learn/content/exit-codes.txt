@@ -1,0 +1,11 @@
+Exit codes
+
+0  success (warnings allowed unless --strict)
+1  usage / unknown command / bad flags
+2  lex or parse error
+3  semantic or safety check error
+4  target lowering / unsupported feature
+5  apply or external tool failure
+6  internal error
+
+--strict turns warnings into exit 3.

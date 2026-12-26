@@ -1,0 +1,9 @@
+Complete example policies are embedded in the binary.
+Each file below is accepted by gfw check (warnings allowed).
+
+  dualstack.gfw   dual-stack router + firewall, VLAN, routes, NAT, lockout
+  nat.gfw         masquerade and DNAT
+  minimal.gfw     smallest useful policy
+
+Run: gfw learn examples
+Then: gfw check testdata/v2/dualstack.gfw

@@ -1,0 +1,7 @@
+interfaces {
+    wan eth0 2001:db8::1/64
+}
+
+firewall {
+    wan > [2001:db8::2] tcp
+}

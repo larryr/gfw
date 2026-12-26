@@ -6,83 +6,77 @@ work; do not commit directly to `master`. Prune freely — git keeps history.
 
 ## In-flight claims (check before touching these areas)
 
-- **Branch 1 (this work):** `cursor/docs-architecture-and-process-8464`
-  owns `CLAUDE.md`, `AGENTS.md`, `agents/*`, `docs/**`, and a short
-  `README.md` pointer. Docs, specs, diagrams, process, and test plan only.
-  No Go implementation on this branch.
-- **Open PRs:** [#1](https://github.com/larryr/gfw/pull/1) Branch 1
-  (`cursor/docs-architecture-and-process-8464`). No other gfw PRs
-  existed at start (`larryr/gfw` had zero PRs and zero issues).
+- **Branch 2 (this work):** `cursor/go-core-compiler-27da`
+  owns `internal/*`, `cmd/gfw`, `testdata/**`, `go.mod`, and retirement of
+  the 2020 `gfw.go` / `lex/` / `parser/` / `cmd/gfwlex` tree.
+  Stacked on Branch 1 (`cursor/docs-architecture-and-process-8464`).
+- **Branch 1:** `cursor/docs-architecture-and-process-8464`
+  owns docs/process. PR [#1](https://github.com/larryr/gfw/pull/1).
+- **Open PRs:** #1 Branch 1. Branch 2 PR targets Branch 1's head.
 
 ## Current state (update in place)
 
-- **Repo at Branch 1 start:** default branch `master` at `37124fc`
-  ("start adding parser"). Apache-2.0. Partial 2020 Go: Pike-style lexer
-  (`lex/`), empty parser stubs (`parser/`), section splitter (`gfw.go`),
-  18 fixtures in `test/samp/*.gfw`, Vagrant Alpine stub in `tool/vmenv/`.
-  `go.mod` still says `go 1.13`. Last push 2020-07-06.
-- **Settled with Larry (2026-12-26):**
-  - Base on Mignis; freedom to modernize 2020 `.gfw` syntax; document
-    every change from the 18 fixtures.
-  - Combined router **and** firewall; full IPv4 and IPv6.
-  - Linux: nftables (`nft -f` atomic) + iproute2 (`ip`, `tc`, sysctl).
-  - MikroTik: RouterOS v7 `.rsc` (`/ip` and `/ipv6` filter, NAT,
-    address-lists, interfaces/VLANs, routes).
-  - CLI with built-in self-learning help; identical verification for
-    humans and AI agents; human-readable and JSON.
-  - Latest Go; stdlib first, then `golang.org/x/...` when justified.
-  - QEMU harnesses for Linux and MikroTik CHR v7.
-  - Feature branches + PRs; do not commit to `master`.
-- **This session (Branch 1):** wrote process scaffolding, requirements
-  (stable R-IDs), ADR-0001..0005, specs 01–07, five PlantUML diagrams,
-  and the test plan. Implementation is explicitly deferred.
+- **Repo at Branch 2:** Go module `larryr/gfw`, `go 1.27`, toolchain
+  **1.27.5**. Stdlib only; 2020 `golang.org/x/net` removed.
+- **Implemented:** `internal/syntax` (lexer, parser, `@include`, AST),
+  `internal/sema`, `internal/ir` (dump + Mignis eval), `internal/check`,
+  `internal/explain`, `internal/learn` (embedded topics), `internal/diag`,
+  `internal/backend` stub, `cmd/gfw` (`check`/`validate`, `compile`,
+  `explain`/`trace`, `learn`, `version`, `ast`, `ir`).
+- **Not in Branch 2:** Linux/RouterOS lowering (`compile --target` exits 4),
+  `apply`, QEMU harness.
+- **2020 fixtures** remain in `test/samp/` as migration inputs. v2 goldens
+  live in `testdata/v2/`. There is no `--syntax=2020` mode.
+- **Settled with Larry (2026-12-26):** see Branch 1 notes below.
 
 ## Planned branch / PR roadmap
 
 | Branch | Delivers | Depends on |
 |--------|----------|------------|
 | **1** architecture/docs/test-plan | Process, R-IDs, ADRs, specs, diagrams, test plan | — |
-| **2** Go core compiler + self-learning CLI | `internal/syntax`, `sema`, `ir`, `check`, `explain`, `learn`, `diag`, `cmd/gfw`; unit + golden + fuzz; `gfw check/compile --emit-ir/explain/learn` | Branch 1 merged |
-| **3** backends | `internal/backend/linux`, `internal/backend/mikrotik`; golden nft/rsc; `nft -c` / ROS syntax checks where tools exist | Branch 2 |
-| **4** QEMU VM harnesses | Linux guest + CHR v7; packet-level allow/deny IPv4+IPv6; apply/rollback | Branch 3 |
+| **2** Go core compiler + self-learning CLI | `internal/syntax`, `sema`, `ir`, `check`, `explain`, `learn`, `diag`, `cmd/gfw`; unit + golden + fuzz | Branch 1 |
+| **3** backends | `internal/backend/linux`, `internal/backend/mikrotik`; golden nft/rsc | Branch 2 |
+| **4** QEMU VM harnesses | Linux guest + CHR v7; packet-level allow/deny | Branch 3 |
 
-Do not start Branch 2 until Branch 1 is merged (or Larry says to stack).
 When stacking, Branch 2's base is Branch 1's head, not `master`.
+Branch 3's base should be Branch 2's head until those PRs merge.
 
 ## Environment & account facts
 
 - Default branch name is **`master`**, not `main`.
-- Latest stable Go as of 2026-12-26: **1.27.5** (`go.dev/VERSION`).
-  Cloud image that started this session had `go1.22.2` on PATH; Branch 2
-  must install/pin current stable before compiling.
-- PlantUML: `apt-get install -y plantuml` works; this session used
-  PlantUML 1.2020.02. Verify with `plantuml -checkonly`.
-- QEMU / `/dev/kvm` were **not** present on the Branch 1 cloud image.
-  Branch 4 must confirm nested virt or fall back to TCG, and record the
-  result here.
-- MikroTik CHR images are vendor-distributed; the harness downloads a
-  pinned CHR v7 image. Do not commit the image.
+- Latest stable Go as of 2026-12-26: **1.27.5**. This Branch 2 session
+  installed `/usr/local/go` (go1.27.5). The image default was go1.22.2.
+- `gofmt -l .` empty; `go vet ./...` clean; `go test -race ./...` pass.
+- Short fuzz smoke: `FuzzLex`, `FuzzParse`, `FuzzExplain` (5s each).
+- PlantUML / QEMU: unchanged from Branch 1. QEMU still absent here.
+- `gh` is read-only; create/update PRs with ManagePullRequest.
 
 ## Learnings / dead ends
 
-- 2020 `lex/` only tokenizes IPv4 (`runIPH` is digits + `.`). IPv6 cannot
-  be bolted on without a lexer rewrite — Branch 2 starts a new
-  `internal/syntax` rather than stretching the 2020 lexer.
-- 2020 port syntax (`:80`) collides with IPv6 colons. v2 requires
-  brackets for IPv6-with-port (`[2001:db8::1]:80`) — see ADR-0002 and
-  spec 02.
-- Original Mignis is **order-independent** with deny-priority. Keep that
-  in v2; do not silently switch to first-match ordered rules.
-- `native { -A INPUT ... }` in 2020 fixtures is iptables-specific. v2
-  native blocks are **target-tagged** (`native linux { ... }`,
-  `native routeros { ... }`).
-- `gh` is read-only in this cloud agent; create/update PRs with the
-  ManagePullRequest tool, not `gh pr create`.
+- 2020 lexer cannot do IPv6; Branch 2 wrote a new `internal/syntax`.
+- IPv6+port requires `[addr]:port`. Unbracketed valid IPv6 is a host.
+- `[` after a firewall operator is DNAT unless the bracketed text is IPv6.
+- Interface prefixes with host bits (`10.0.0.1/24`) warn `W-SEM-HOSTBITS`
+  and are masked; original host addresses are kept for `local` matching.
+- `lan > wan` matches forwarded traffic whose route egresses `wan`, not
+  only destinations inside wan's connected prefix. Policies that allow
+  internet egress need a default route (or `0.0.0.0/0` on the wan iface).
+- Parser recovery must always consume a token; otherwise fuzz inputs can
+  loop. Keep the `syncLine` progress guard.
+- `go test ./...` fuzz *smoke* is seed-only; long fuzz belongs in an
+  explicit `-fuzz=` run. Unbounded parallel fuzz OOMed this VM once.
+- Do not stretch `internal/check` to import `explain`; lockout uses
+  `ir.Eval` so package boundaries stay as spec 01.
 
 ## Session log
+
+### 2026-12-26 — Branch 2 core compiler
+
+Implemented the v2 pipeline through IR, checker, explain, and learn CLI.
+Retired the 2020 splitter/lexer/parser. Next: Larry reviews; Branch 3
+backends.
 
 ### 2026-12-26 — Branch 1 design scaffolding
 
 Wrote CLAUDE.md, AGENTS.md, REVIEW-PROCESS, requirements, ADR-0001..0005,
-specs 01–07, diagrams, test plan. PlantUML `-checkonly` recorded in the
-PR. Next: Larry reviews Branch 1; then Branch 2 compiler.
+specs 01–07, diagrams, test plan. Next was Branch 2 compiler.

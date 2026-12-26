@@ -21,3 +21,6 @@ docs/spec/diagrams/*.eps
 
 # Dependency directories (remove the comment below to include it)
 # vendor/
+
+# Go fuzz corpora generated at runtime
+**/testdata/fuzz/

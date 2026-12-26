@@ -1,0 +1,12 @@
+Linux target (nftables + iproute2)
+
+Owned tables: inet gfw_filter, ip gfw_nat, ip6 gfw_nat (when IPv6 NAT is enabled).
+Apply unit: nft -f gfw.nft (atomic destroy/recreate of gfw_* tables).
+L3: ip -batch gfw.ip for links, VLAN, addresses, routes.
+Forwarding: gfw.sysctl with net.ipv4.ip_forward and net.ipv6.conf.all.forwarding.
+
+Filter chains: input, output, forward. Deny rules emit before allow rules
+so first-match engines implement Mignis deny-priority.
+
+Branch 2 does not emit these files yet; gfw compile --emit=ir shows the IR
+that Branch 3 will lower.

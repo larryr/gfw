@@ -1,0 +1,20 @@
+JSON schemas (additive fields allowed; removals need a new id)
+
+gfw.check.v1
+  schema, ok, syntax, errors[], warnings[]
+  diagnostic: code, message, file, line, col, hint?
+
+gfw.compile.v1
+  schema, ok, syntax, target, emit, artifacts[], errors[], warnings[]
+
+gfw.explain.v1
+  schema, verdict, matched_deny, matched_allow, dnat, snat, route, path, steps
+
+gfw.learn.v1
+  schema, topic, syntax, body
+
+gfw.version.v1
+  schema, version, syntax, targets, go
+
+gfw.diag.v1
+  code, message, file, line, col

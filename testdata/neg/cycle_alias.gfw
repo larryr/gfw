@@ -1,0 +1,12 @@
+interfaces {
+    lan eth0 10.0.0.1/24
+}
+
+aliases {
+    a b
+    b a
+}
+
+firewall {
+    a > lan
+}

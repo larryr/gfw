@@ -64,3 +64,4 @@ Temptations and the stdlib answer:
 ## Revision log
 
 - **2026-12-26** — accepted with Branch 1. Pin target: Go 1.27.x.
+- **2026-12-26** — Branch 2 set `go 1.27` in `go.mod` (toolchain 1.27.5) and removed the unused 2020 `golang.org/x/net` require. No new `x/` modules.

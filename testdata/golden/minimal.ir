@@ -1,0 +1,11 @@
+options established=true logging=false forwarding=true default_rules=true
+mgmt proto=tcp dport=22 local=true
+iface wan dev=eth0 vlan=0 ignore=false prefixes=203.0.113.0/24
+iface lan dev=eth1 vlan=0 ignore=false prefixes=10.0.0.0/24
+alias mypc {10.0.0.20}
+route 0.0.0.0/0 via=203.0.113.1 dev=wan metric=0
+rule r1 allow > fam=ipv4 src=lan dst=wan proto= snat=masq dnat=-
+rule r2 allow > fam=ipv4 src=lan dst=wan proto= snat=- dnat=-
+rule r3 allow > fam=ipv4 src={10.0.0.20} dst=wan proto= snat=- dnat=-
+rule r4 allow > fam=unspec src=* dst=local proto=tcp snat=- dnat=-
+defaults v4=drop v6=drop

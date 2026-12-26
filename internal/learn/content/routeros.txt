@@ -1,0 +1,13 @@
+MikroTik RouterOS v7 target
+
+Artifact: gfw.rsc
+Layout: /interface vlan, /ip address, /ipv6 address, address-lists,
+NAT, filter, routes. IPv6 uses /ipv6 firewall filter and address-list.
+
+Idempotence: remove items whose comment starts with gfw:, then add
+new items with comment=gfw:<id>.
+
+Import: /import file=gfw.rsc
+The compiler does not call the RouterOS API.
+
+Branch 2 does not emit .rsc yet; inspect IR with gfw compile --emit=ir.

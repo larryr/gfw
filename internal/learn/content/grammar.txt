@@ -1,0 +1,75 @@
+gfw v2 grammar (syntax gfw-v2)
+
+Statements are newline-terminated. { } delimit sections and sequences. # starts a comment.
+
+Tokens: IDENT [A-Za-z_][A-Za-z0-9_]* ; IPV4 ; IPV6 ; PORT 1..65535 ; STRING ; operators > <> / // ; punct { } ( ) [ ] : - , . * @
+
+Reserved: options interfaces aliases firewall routes qos defaults native linux routeros local tcp udp icmp icmpv6 ipv6-icmp vlan via dev metric mgmt yes no drop reject accept established forwarding strict
+
+EBNF:
+
+policy        := { include | section } ;
+include       := "@include" STRING ;
+
+section       := options_sec | interfaces_sec | aliases_sec
+               | firewall_sec | routes_sec | qos_sec
+               | defaults_sec | native_sec ;
+
+options_sec   := "options" "{" { option_stmt } "}" ;
+option_stmt   := IDENT value
+               | "mgmt" mgmt_spec ;
+value         := IDENT | IPV4 | IPV6 | "yes" | "no" | PORT ;
+mgmt_spec     := endpoint "->" endpoint [ proto ] ;
+
+interfaces_sec := "interfaces" "{" { iface_stmt } "}" ;
+iface_stmt    := IDENT device [ "vlan" INT ] prefix_list [ "ignore" ] ;
+device        := IDENT ;
+prefix_list   := prefix { prefix } | "none" ;
+prefix        := IPV4PREFIX | IPV6PREFIX | IPV4 | IPV6 ;
+
+aliases_sec   := "aliases" "{" { alias_stmt } "}" ;
+alias_stmt    := IDENT alias_rhs ;
+alias_rhs     := host_or_net | range | list ;
+range         := address "-" address ;
+list          := "(" alias_elem { "," alias_elem } ")" ;
+alias_elem    := IDENT | host_or_net | range ;
+
+firewall_sec  := "firewall" "{" { fw_item } "}" ;
+fw_item       := fw_stmt | sequence ;
+sequence      := "{" { fw_stmt } "}" ;
+fw_stmt       := endpoint [ snat ] fw_op [ dnat ] endpoint
+                 [ ":" ports ] [ proto ] ;
+fw_op         := ">" | "<>" | "/" | "//" ;
+snat          := "[" ( "." | host_or_net [ port_suffix ] ) "]" ;
+dnat          := "[" ( host_or_net | IDENT ) [ port_suffix ] "]" ;
+port_suffix   := ":" PORT | "port" PORT ;
+
+routes_sec    := "routes" "{" { route_stmt } "}" ;
+route_stmt    := ( prefix | "default" | "default6" )
+                 "via" ( address | IDENT )
+                 [ "dev" IDENT ] [ "metric" INT ] ;
+
+qos_sec       := "qos" "{" { qos_stmt } "}" ;
+qos_stmt      := IDENT "rate" IDENT ;
+
+defaults_sec  := "defaults" "{" { default_stmt } "}" ;
+default_stmt  := "*" ( "/" | "//" ) [ "*" ] [ proto ]
+               | "ipv4" ( "drop" | "reject" )
+               | "ipv6" ( "drop" | "reject" ) ;
+
+native_sec    := "native" ( "linux" | "routeros" ) "{" { raw_line } "}" ;
+
+endpoint      := "*" | "local" [ port_suffix ] | IDENT [ port_suffix ]
+               | host_port ;
+host_port     := IPV4 [ ":" PORT ]
+               | IPV6
+               | "[" IPV6 "]" ":" PORT ;
+host_or_net   := IPV4 | IPV4PREFIX | IPV6 | IPV6PREFIX | range ;
+ports         := PORT | PORT "-" PORT | "(" port_elem { "," port_elem } ")" ;
+port_elem     := PORT | PORT "-" PORT ;
+proto         := "tcp" | "udp" | "icmp" | "icmpv6" | "ipv6-icmp"
+               | "(" proto { "," proto } ")" ;
+address       := IPV4 | IPV6 ;
+
+IPv6 with a port MUST use brackets: [2001:db8::1]:443
+Bare IPv6 without a port is written 2001:db8::1

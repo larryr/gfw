@@ -1,0 +1,8 @@
+interfaces {
+    lan eth0 10.0.1.0/24
+    vpn eth1 10.0.1.0/24
+}
+
+firewall {
+    lan > *
+}
