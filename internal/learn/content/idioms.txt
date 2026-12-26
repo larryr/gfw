@@ -1,0 +1,32 @@
+Idioms (gfw v2)
+
+Masquerade out:
+  lan [.] > wan
+
+Allow LAN to WAN:
+  lan > wan
+
+DNAT / port forward:
+  wan > [wan:443] mypc:443 tcp
+  wan > [203.0.113.2:443] mypc:443 tcp
+
+Two-way allow (new connections both directions):
+  lan <> vpn
+
+Drop / reject (deny wins over allow, order does not matter):
+  * / evil
+  * // local:22 tcp
+
+Management lockout guard:
+  options { mgmt 192.0.2.0/24 -> local:22 tcp }
+  firewall { * > local:22 tcp }
+
+Dual-stack interface:
+  lan eth1 vlan 10  10.0.10.1/24  2001:db8:10::1/64
+
+IPv6 host with port:
+  [2001:db8:10::20]:22
+
+Deny-priority: any matching / or // wins over any matching > or <>.
+Established/related is accepted by default unless options { established no }.
+Unmatched packets follow defaults (default drop).

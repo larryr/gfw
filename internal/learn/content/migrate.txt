@@ -1,0 +1,31 @@
+Migration from 2020 test/samp/*.gfw to gfw v2
+
+There is no --syntax=2020 mode.
+
+2020                         v2
+IPv4 only                    IPv4 and IPv6; IPv6+port needs [addr]:port
+native { -A INPUT ... }      native linux { nft } or native routeros { rsc }
+| -m cpu ...                 not portable; drop or native linux
+no routes / VLANs            routes { }, vlan N
+@include file.config         @include "file.gfw"
+uppercase OPTIONS headers    options { }
+
+Per-file:
+ex_1.gfw                      rewrite; drop | formula; replace native iptables
+ex_2_1.gfw                    same NAT/list rewrite; native out
+ex_simple.gfw                 keep structure; dummy none ignore still valid
+ex_simple_phi.gfw             same as simple
+ex_ctf.gfw                    proto lists remain
+ex_ctf_expanded.gfw           expanded <> still valid
+ex_custom_aliases.gfw         native iptables is not v2
+ex_include.gfw                @include "ex_included.gfw"
+ex_included.gfw               include fragment
+ex_interfaces_addr_overlap.gfw still E-SEM-IFOVERLAP
+ex_lists.gfw                  IPv4 lists still valid
+ex_local.gfw                  drop | formula
+ex_sequences.gfw              sequences still non-nested
+ex_tports.gfw                 :(88) one-element list accepted
+ex_warning_dnat.gfw           W-SEM-DNAT; drop | state match
+ex_warning_overlap.gfw        W-SEM-OVERLAP / W-SEM-SHADOW
+n1.gfw                        reject; not a v2 compilation unit
+n2.gfw                        reject; incomplete policy

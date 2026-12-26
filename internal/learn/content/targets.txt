@@ -1,0 +1,9 @@
+Targets (same IR, two backends)
+
+linux     nftables + iproute2
+          artifacts: gfw.nft  gfw.ip  gfw.sysctl  [gfw.tc if qos]
+routeros  MikroTik RouterOS v7 .rsc
+          artifact: gfw.rsc
+
+Branch 2 compiles through IR (gfw compile --emit=ir).
+Branch 3 implements lowering. Feature matrix: docs/spec/04-backends.md
